@@ -9,9 +9,25 @@ local function folder_of_focused_pane()
   return (p.foreground or {}).cwd or (p.child or {}).cwd or os.getenv("HOME")
 end
 
+-- A new Rex pane reports a placeholder 8x16 cell size until it is drawn, and
+-- yazi reads the cell size once at startup, so it would draw images too small.
+-- Wait (at most 3 seconds) for the real size before starting yazi.
+local start_yazi = [=[
+for i in {1..10}; do
+  stty raw -echo
+  printf '\e[16t'
+  reply=''
+  IFS= read -rs -t 0.2 -d t reply
+  stty sane
+  [[ -n $reply && $reply != *'[6;16;8' ]] && break
+  sleep 0.1
+done
+exec yazi "$@"
+]=]
+
 local function open_yazi(ctx, cwd, entry)
   -- An interactive login shell gives yazi the full PATH for openers and editors.
-  local command = { shell, "-lic", entry and 'exec yazi "$0"' or "exec yazi" }
+  local command = { shell, "-lic", start_yazi, "yazi" }
   if entry then command[#command + 1] = entry end
   local _, err = rex.call("session.new_split", {
     session_id = ctx.session_id,
