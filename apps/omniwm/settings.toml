@@ -256,6 +256,7 @@ minHeight = 550.0
 minWidth = 950.0
 
 [[appRules]]
+assignToWorkspace = "4"
 bundleId = "com.google.Chrome"
 id = "486CEFA6-69AA-4A3C-AF27-BCD38F4F138B"
 minHeight = 375.0
@@ -339,7 +340,7 @@ bundleId = "md.obsidian"
 id = "EA880732-2D2D-4083-A5C2-DDCA17FF9D9E"
 
 [[appRules]]
-assignToWorkspace = "3"
+assignToWorkspace = "2"
 bundleId = "com.tinyspeck.slackmacgap"
 id = "E0BC773B-83D1-4627-87BC-2D27D3B664F0"
 
@@ -357,6 +358,16 @@ id = "B70241AB-0B9B-4CBF-A5C3-6FD85DD37AFA"
 assignToWorkspace = "1"
 bundleId = "dev.rdg.Rdg"
 id = "1FC6955C-5DD6-4541-9BBE-7DDB89E6D253"
+
+[[appRules]]
+assignToWorkspace = "4"
+bundleId = "id.afrani.app.gowa"
+id = "00AE5AA1-6C1A-4A55-9937-101F4ECCAE16"
+
+[[appRules]]
+assignToWorkspace = "4"
+bundleId = "net.imput.helium"
+id = "84B24DED-AA49-4C23-87EC-48920DBFBE38"
 
 [[hotkeys]]
 binding = "Unassigned"
