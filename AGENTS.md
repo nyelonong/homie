@@ -26,6 +26,10 @@ make omniwm-harvest             # pull live file → seed for review
 make ghostty-deploy             # push seed → live config
 make ghostty-harvest            # pull live config → seed for review
 
+# Rex (personal profile): live Lua files are writable so plugins can edit them
+make rex-deploy                 # push seed → live config
+make rex-harvest                # pull live config → seed for review
+
 # Herdr: validate TOML and atomically transfer writable config
 make herdr-deploy              # push seed → live config
 make herdr-harvest             # pull live config → seed for review
@@ -67,7 +71,7 @@ The configuration has four layers:
    - `windows.nix` owns WSL identity and home paths.
    Darwin-only behavior shared by both macOS profiles is gated by `pkgs.stdenv.hostPlatform.isDarwin`.
 
-4. **Configuration sources are separated by writer ownership.** `config/` mirrors paths below `~/.config`; `.gitconfig` and `.skhdrc` mirror files directly below `$HOME`. Home Manager deploys these as read-only store files. `apps/omniwm/settings.toml` and `apps/ghostty/config` are seeds because their live files remain writable and app-owned.
+4. **Configuration sources are separated by writer ownership.** `config/` mirrors paths below `~/.config`; `.gitconfig` and `.skhdrc` mirror files directly below `$HOME`. Home Manager deploys these as read-only store files. `apps/omniwm/settings.toml`, `apps/ghostty/config` and `apps/rex/*.lua` are seeds because their live files remain writable and app-owned.
 
 `history/hosts/` contains inactive ByteDance and Tokopedia records. They preserve former-employer history and must not be imported into `flake.nix` or presented as supported profiles.
 

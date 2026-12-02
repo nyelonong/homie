@@ -1,4 +1,10 @@
-{ pkgs, config, ... }: {
+{
+  pkgs,
+  config,
+  lib,
+  ...
+}:
+{
   programs.zsh.shellAliases = {
     k = "kubectl";
     kgp = "kubectl get pods";
@@ -51,11 +57,19 @@
     mongosh
   ];
 
-  home.file.".config/rex" = {
-    source = ../config/rex;
-    recursive = true;
-    force = true;
-  };
+  # Rex's live config stays writable so plugins such as leaf can edit it; only seed missing files or legacy symlinks.
+  home.activation.seedRex = lib.hm.dag.entryAfter [ "linkGeneration" ] ''
+    for seed in ${../apps/rex}/*.lua; do
+      live="$HOME/.config/rex/$(basename "$seed")"
+      if [ -L "$live" ]; then
+        rm "$live"
+      fi
+      if [ ! -f "$live" ]; then
+        mkdir -p "$(dirname "$live")"
+        install -m 0644 "$seed" "$live"
+      fi
+    done
+  '';
 
   home.sessionVariables = {
     "GEMINI_CLI_HOME" = "${config.home.homeDirectory}/.gemini";

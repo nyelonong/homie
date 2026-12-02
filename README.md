@@ -128,6 +128,9 @@ Ghostty's live config is app-owned too. Edit `~/.config/ghostty/config` and relo
 `Cmd+Shift+,`; `make ghostty-harvest` pulls those edits back into the repository seed for
 review, and `make ghostty-deploy` pushes the seed into the live config.
 
+Rex's Lua config is seeded the same way on the personal profile, so tools such as leaf can add
+their plugin to `~/.config/rex/init.lua`. Use `make rex-harvest` and `make rex-deploy`.
+
 ## Layout
 
 ```text
@@ -143,6 +146,7 @@ hosts/               active per-machine identity, packages, and overrides
 history/hosts/       inactive former-employer configuration records
 config/              mirrors ~/.config (starship, helix, Zed keymap)
 apps/ghostty/        seed for the app-owned writable Ghostty config
+apps/rex/            seed for the writable Rex Lua config (personal profile)
 apps/omniwm/         seed for app-owned writable settings
 apps/zed/            seeds for app-owned writable settings and the Cekat overlay
 scripts/, tests/     validation and behavior regressions

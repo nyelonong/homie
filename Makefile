@@ -1,6 +1,6 @@
 .PHONY: install switch update fmt check show clean help
 .PHONY: omniwm-deploy omniwm-harvest validate-omniwm test-omniwm test-profiles test-bootstrap
-.PHONY: ghostty-deploy ghostty-harvest test-ghostty zed-deploy zed-harvest validate-zed test-zed
+.PHONY: ghostty-deploy ghostty-harvest test-ghostty rex-deploy rex-harvest test-rex zed-deploy zed-harvest validate-zed test-zed
 
 .PHONY: herdr-deploy herdr-harvest validate-herdr test-herdr doctor test-doctor brew-bundle
 
@@ -43,6 +43,9 @@ test-bootstrap: ## Test fresh-machine and rerun behavior
 test-ghostty: ## Test Ghostty seed and deployment behavior
 	python3 -B -m unittest -v tests/test_ghostty_deployment.py
 
+test-rex: ## Test Rex seed and deployment behavior
+	python3 -B -m unittest -v tests/test_rex_deployment.py
+
 test-zed: ## Test Zed seed, deployment, and harvesting behavior
 	python3 -B -m unittest -v tests/test_zed_deployment.py
 
@@ -55,7 +58,7 @@ test-doctor: ## Test the stack health check against simulated system output
 doctor: ## Check OmniWM, skhd, Secure Input, the Caps Lock remap, and seed drift (read-only)
 	python3 scripts/doctor.py
 
-check: validate-omniwm validate-zed validate-herdr test-omniwm test-zed test-ghostty test-herdr test-doctor test-profiles test-bootstrap ## Run repository checks
+check: validate-omniwm validate-zed validate-herdr test-omniwm test-zed test-ghostty test-rex test-herdr test-doctor test-profiles test-bootstrap ## Run repository checks
 	nix fmt -- --check $(NIX_FILES)
 	sh -n bootstrap.sh
 	nix run nixpkgs#shellcheck -- bootstrap.sh
@@ -88,6 +91,18 @@ ghostty-deploy: ## Push the repository Ghostty seed into the live config (overwr
 
 ghostty-harvest: ## Pull live Ghostty edits back into the repository seed for review
 	diff -u apps/ghostty/config ~/.config/ghostty/config && echo "no changes" || cp ~/.config/ghostty/config apps/ghostty/config
+	@echo "Review the diff above (git diff), then commit what you want to keep."
+
+rex-deploy: ## Push the repository Rex seed into the live config (overwrites live edits)
+	mkdir -p ~/.config/rex
+	install -m 0644 apps/rex/*.lua ~/.config/rex/
+	@echo "Apply with 'rex config reload'."
+
+rex-harvest: ## Pull live Rex edits back into the repository seed for review
+	@for seed in apps/rex/*.lua; do \
+		live="$$HOME/.config/rex/$$(basename "$$seed")"; \
+		diff -u "$$seed" "$$live" && echo "no changes: $$seed" || cp "$$live" "$$seed"; \
+	done
 	@echo "Review the diff above (git diff), then commit what you want to keep."
 
 herdr-deploy: validate-herdr ## Push the repository Herdr seed into the live config (overwrites live edits)
