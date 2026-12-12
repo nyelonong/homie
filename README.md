@@ -47,7 +47,8 @@ Former ByteDance and Tokopedia configuration fragments remain publicly available
 
 ```mermaid
 flowchart LR
-    B["modules/base.nix"] --> H["home.nix<br/>shared module list"]
+    L["modules/live-config.nix<br/>links into ~/homie"] --> H["home.nix<br/>shared module list"]
+    B["modules/base.nix"] --> H
     R["modules/runtimes.nix"] --> H
     S["modules/shell.nix"] --> H
     K["modules/skhd.nix<br/>Darwin only"] --> H
@@ -63,9 +64,12 @@ The shared skhd, Ghostty, and OmniWM modules activate only for Darwin profiles; 
 behavior stays in `hosts/`. The flake also exposes locked Home Manager and
 mise apps used by bootstrap and the Make targets.
 
-`config/` mirrors static paths below `~/.config`. This is why `config/starship.toml` is
+`config/` mirrors paths below `~/.config`. This is why `config/starship.toml` is
 flat: Starship reads `~/.config/starship.toml`, while Helix and Zed keymap read files
-inside their own directories. App-owned settings seeds live under `apps/`.
+inside their own directories. Files in `config/` and `.skhdrc` are **live links**: the file
+in `~` points straight at the file in `~/homie`, so an edit made in the app is already a
+change in this repository. Settings that the app rewrites by replacing the whole file
+(OmniWM, Zed settings) stay as seeds under `apps/`.
 
 ## Fresh machine
 
@@ -124,46 +128,56 @@ PROFILE=zaki@cekat make zed-deploy
 Cekat's `agent_servers.pi-acp` settings stay in the work-only overlay and are rejected
 from non-Cekat harvests.
 
-Ghostty's live config is app-owned too. Edit `~/.config/ghostty/config` and reload with
-`Cmd+Shift+,`; `make ghostty-harvest` pulls those edits back into the repository seed for
-review, and `make ghostty-deploy` pushes the seed into the live config.
+### Live config links
+
+Ghostty, Herdr, Helix, Starship, Rex, skhd, and the Zed keymap read files that link into
+`~/homie`. Edit them from the app or from `~` and the change shows up in `git diff`; no
+`make switch` or harvest is needed. Reload the app as usual (Ghostty: `Cmd+Shift+,`).
+
+`homie.checkout` (default `~/homie`) sets where the links point. On the first switch after
+a file becomes a live link, an old plain file in its place is removed only if it already
+matches the repository; otherwise the switch stops and names the file, so copy its edits
+into the repository first. `make doctor` warns if an app later replaces a link with a plain
+file.
 
 ## Layout
 
 ```text
 flake.nix            locked inputs, apps, and active homeConfigurations
 home.nix             ordered list of shared Home Manager modules
-modules/base.nix     packages, paths, environment, fonts, static dotfiles
+modules/live-config.nix  homie.checkout and homie.liveFiles (links into the checkout)
+modules/base.nix     packages, paths, environment, fonts, shared live config files
 modules/runtimes.nix mise and direnv configuration
 modules/shell.nix    shared Zsh, aliases, and prompt configuration
 modules/skhd.nix     shared Darwin skhd configuration and launchd lifecycle
-modules/ghostty.nix  shared Darwin Ghostty configuration
+modules/ghostty.nix  shared Darwin Ghostty live config link
 modules/omniwm.nix   shared Darwin OmniWM seed and display routing
 hosts/               active per-machine identity, packages, and overrides
 history/hosts/       inactive former-employer configuration records
-config/              mirrors ~/.config (starship, helix, Zed keymap)
-apps/ghostty/        seed for the app-owned writable Ghostty config
+config/              mirrors ~/.config as live links (starship, helix, Zed keymap,
+                     Ghostty, Herdr, Rex)
 apps/omniwm/         seed for app-owned writable settings
 apps/zed/            seeds for app-owned writable settings and the Cekat overlay
 scripts/, tests/     validation and behavior regressions
 .gitconfig           → ~/.gitconfig
-.skhdrc              → ~/.skhdrc for both Darwin profiles
+.skhdrc              → ~/.skhdrc (live link) for both Darwin profiles
 bootstrap.sh         validated fresh-machine and rerun setup
 ```
 
 ## Rules of the house
 
-- **Edit files in this repository, not in `~`.** Managed files are read-only store
-  symlinks and are replaced on `make switch`; app-owned settings in `apps/` are edited live
-  and synchronized through their deploy and harvest targets. `~/.zshrc.local` is the ignored
+- **Live config can be edited anywhere.** Files in `config/` and `.skhdrc` link into this
+  checkout, so editing them in the app or in `~` edits the repository. `.gitconfig` is still a
+  read-only store link and changes on `make switch`. App-owned settings in `apps/` are edited
+  live and synchronized through their deploy and harvest targets. `~/.zshrc.local` is the ignored
   escape hatch for unshared machine-specific shell additions.
 - **New CLI tools go in `modules/base.nix`, not Brew.** Language runtimes are the exception:
   mise owns their pins in `modules/runtimes.nix`, preserving per-project overrides through
   `mise.toml` or `.tool-versions`.
 - **`config/` follows deployed XDG paths, not a folder-per-application convention.** Add a
-  corresponding `home.file` mapping in `modules/base.nix` for each new managed file.
+  corresponding `homie.liveFiles` entry in `modules/base.nix` for each new managed file.
 - **Brew owns macOS GUI applications and anything not suited to Nix.** Nix may still own
   their service or deployment configuration.
-- **Apps whose live settings stay writable live in `apps/`, not `config/`.** Their live
-  file stays writable and app-owned; the repository copy is a seed managed through explicit
+- **Apps that replace their settings file live in `apps/`, not `config/`.** A link would
+  break when the app saves, so the repository copy is a seed managed through explicit
   deploy and harvest commands.

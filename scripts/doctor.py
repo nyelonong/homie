@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Read-only health check for the macOS keyboard and window-manager stack."""
+"""Read-only health check for the macOS keyboard and window-manager stack and live config links."""
 
 from pathlib import Path
 import os
@@ -13,6 +13,16 @@ REPO_ROOT = Path(__file__).resolve().parent.parent
 CAPS_LOCK = 0x700000039
 F18 = 0x70000006D
 SKHD_LABEL = "org.nix-community.home.skhd"
+# Live files linked into the checkout (homie.liveFiles), as path below $HOME -> path in the repo.
+LIVE_FILES = (
+    (".config/starship.toml", "config/starship.toml"),
+    (".config/helix/config.toml", "config/helix/config.toml"),
+    (".config/helix/languages.toml", "config/helix/languages.toml"),
+    (".config/zed/keymap.json", "config/zed/keymap.json"),
+    (".config/ghostty/config", "config/ghostty/config"),
+    (".config/herdr/config.toml", "config/herdr/config.toml"),
+    (".skhdrc", ".skhdrc"),
+)
 
 
 def run(*command: str) -> str:
@@ -47,6 +57,15 @@ def same_file(left: Path, right: Path) -> bool:
         return left.read_bytes() == right.read_bytes()
     except OSError:
         return False
+
+
+def live_files(repo: Path) -> list[tuple[str, str]]:
+    rex = sorted(path.name for path in (repo / "config/rex").glob("*") if path.is_file())
+    return [*LIVE_FILES, *((f".config/rex/{name}", f"config/rex/{name}") for name in rex)]
+
+
+def linked_into(live: Path, source: Path) -> bool:
+    return live.is_symlink() and live.resolve() == source.resolve()
 
 
 def check_stack(home: Path, repo: Path, runner=run) -> list[tuple[str, str, str]]:
@@ -92,14 +111,23 @@ def check_stack(home: Path, repo: Path, runner=run) -> list[tuple[str, str, str]
 
     drift = [
         ("omniwm-seed", repo / "apps/omniwm/settings.toml", live_omniwm, "make omniwm-harvest or omniwm-deploy"),
-        ("ghostty-seed", repo / "apps/ghostty/config", home / ".config/ghostty/config", "make ghostty-harvest or ghostty-deploy"),
-        ("skhdrc", repo / ".skhdrc", home / ".skhdrc", "make switch"),
     ]
     for name, seed, live, fix in drift:
         if same_file(seed, live):
             report("ok", name, "matches live file")
         else:
             report("warn", name, f"differs from {live}; run: {fix}")
+
+    # An app that saves by replacing the file breaks its link; its edits then sit outside the repo.
+    broken = [target for target, source in live_files(repo) if not linked_into(home / target, repo / source)]
+    if broken:
+        report(
+            "warn",
+            "live-links",
+            f"not linked into {repo}: {', '.join(broken)}; copy any edits into the repo, then make switch",
+        )
+    else:
+        report("ok", "live-links", "all live files link into the checkout")
 
     return results
 

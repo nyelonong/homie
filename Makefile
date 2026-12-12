@@ -1,8 +1,8 @@
 .PHONY: install switch update fmt check show clean help
 .PHONY: omniwm-deploy omniwm-harvest validate-omniwm test-omniwm test-profiles test-bootstrap
-.PHONY: ghostty-deploy ghostty-harvest test-ghostty zed-deploy zed-harvest validate-zed test-zed
+.PHONY: test-live-config zed-deploy zed-harvest validate-zed test-zed
 
-.PHONY: herdr-deploy herdr-harvest validate-herdr test-herdr doctor test-doctor brew-bundle
+.PHONY: validate-herdr doctor test-doctor brew-bundle
 
 PROFILE ?= zaki
 NIX_FILES := $(wildcard $(shell git ls-files --cached --others --exclude-standard -- '*.nix'))
@@ -29,7 +29,7 @@ validate-zed:
 	python3 -m json.tool apps/zed/settings.json >/dev/null
 
 validate-herdr:
-	python3 -c 'import pathlib, tomllib; tomllib.loads(pathlib.Path("apps/herdr/config.toml").read_text(encoding="utf-8"))'
+	python3 -c 'import pathlib, tomllib; tomllib.loads(pathlib.Path("config/herdr/config.toml").read_text(encoding="utf-8"))'
 
 test-omniwm: ## Test OmniWM seed and deployment behavior
 	python3 -B -m unittest -v tests/test_omniwm_deployment.py
@@ -40,14 +40,11 @@ test-profiles: ## Test profile ownership boundaries
 test-bootstrap: ## Test fresh-machine and rerun behavior
 	python3 -B -m unittest -v tests/test_bootstrap.py
 
-test-ghostty: ## Test Ghostty seed and deployment behavior
-	python3 -B -m unittest -v tests/test_ghostty_deployment.py
+test-live-config: ## Test the live config links into the checkout
+	python3 -B -m unittest -v tests/test_live_config.py
 
 test-zed: ## Test Zed seed, deployment, and harvesting behavior
 	python3 -B -m unittest -v tests/test_zed_deployment.py
-
-test-herdr: ## Test validated Herdr configuration transfer
-	python3 -B -m unittest -v tests/test_herdr_config.py
 
 test-doctor: ## Test the stack health check against simulated system output
 	python3 -B -m unittest -v tests/test_doctor.py
@@ -55,7 +52,7 @@ test-doctor: ## Test the stack health check against simulated system output
 doctor: ## Check OmniWM, skhd, Secure Input, the Caps Lock remap, and seed drift (read-only)
 	python3 scripts/doctor.py
 
-check: validate-omniwm validate-zed validate-herdr test-omniwm test-zed test-ghostty test-herdr test-doctor test-profiles test-bootstrap ## Run repository checks
+check: validate-omniwm validate-zed validate-herdr test-omniwm test-zed test-live-config test-doctor test-profiles test-bootstrap ## Run repository checks
 	nix fmt -- --check $(NIX_FILES)
 	sh -n bootstrap.sh
 	nix run nixpkgs#shellcheck -- bootstrap.sh
@@ -80,23 +77,6 @@ omniwm-deploy: ## Push repo OmniWM settings to the live file and restart it (ove
 omniwm-harvest: ## Pull live OmniWM settings back into the repo for review
 	diff -u apps/omniwm/settings.toml ~/.config/omniwm/settings.toml && echo "no changes" || cp ~/.config/omniwm/settings.toml apps/omniwm/settings.toml
 	@echo "Review the diff above (git diff), then commit what you want to keep."
-
-ghostty-deploy: ## Push the repository Ghostty seed into the live config (overwrites live edits)
-	mkdir -p ~/.config/ghostty
-	install -m 0644 apps/ghostty/config ~/.config/ghostty/config
-	@echo "Reload Ghostty with Cmd+Shift+, to apply."
-
-ghostty-harvest: ## Pull live Ghostty edits back into the repository seed for review
-	diff -u apps/ghostty/config ~/.config/ghostty/config && echo "no changes" || cp ~/.config/ghostty/config apps/ghostty/config
-	@echo "Review the diff above (git diff), then commit what you want to keep."
-
-herdr-deploy: validate-herdr ## Push the repository Herdr seed into the live config (overwrites live edits)
-	python3 scripts/herdr-config.py apps/herdr/config.toml "$$HOME/.config/herdr/config.toml"
-	@echo "Apply with 'herdr server reload-config', or restart the Herdr client."
-
-herdr-harvest: ## Pull live Herdr edits into the repository seed for review
-	python3 scripts/herdr-config.py "$$HOME/.config/herdr/config.toml" apps/herdr/config.toml
-	@echo "Review with 'git diff -- apps/herdr/config.toml' before committing."
 
 zed-deploy: validate-zed ## Seed Zed with the shared repository settings
 	@set -eu; \

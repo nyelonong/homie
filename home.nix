@@ -1,4 +1,5 @@
 [
+  ./modules/live-config.nix
   ./modules/base.nix
   ./modules/runtimes.nix
   ./modules/shell.nix

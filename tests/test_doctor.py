@@ -28,16 +28,23 @@ class DoctorTest(unittest.TestCase):
         root = Path(self._directory.name)
         self.home, self.repo = root / "home", root / "repo"
         omniwm = '[general]\nsystemHyperTrigger = "Caps Lock"\n'
-        for path, text in {
+        omniwm_files = {
             self.home / ".config/omniwm/settings.toml": omniwm,
             self.repo / "apps/omniwm/settings.toml": omniwm,
-            self.home / ".config/ghostty/config": "font-size = 15\n",
-            self.repo / "apps/ghostty/config": "font-size = 15\n",
-            self.home / ".skhdrc": "cmd + alt - t : x\n",
-            self.repo / ".skhdrc": "cmd + alt - t : x\n",
-        }.items():
+        }
+        for path, text in omniwm_files.items():
             path.parent.mkdir(parents=True, exist_ok=True)
             path.write_text(text)
+        (self.repo / "config/rex").mkdir(parents=True)
+        (self.repo / "config/rex/init.lua").write_text("-- rex\n")
+        for target, source in doctor.live_files(self.repo):
+            repo_file = self.repo / source
+            repo_file.parent.mkdir(parents=True, exist_ok=True)
+            if not repo_file.exists():
+                repo_file.write_text(f"{source}\n")
+            live = self.home / target
+            live.parent.mkdir(parents=True, exist_ok=True)
+            live.symlink_to(repo_file)
 
     def diagnose(self, **overrides: str) -> dict[str, str]:
         output = {**HEALTHY_OUTPUT, **{tuple(key.split("|")): value for key, value in overrides.items()}}
@@ -62,11 +69,19 @@ class DoctorTest(unittest.TestCase):
         statuses = self.diagnose(**{"omniwmctl|ping": "", f"launchctl|list|{doctor.SKHD_LABEL}": ""})
         self.assertEqual((statuses["omniwm"], statuses["skhd"]), ("fail", "fail"))
 
-    def test_drift_between_seed_and_live_file_warns(self) -> None:
-        (self.home / ".config/ghostty/config").write_text("font-size = 18\n")
-        statuses = self.diagnose()
-        self.assertEqual(statuses["ghostty-seed"], "warn")
-        self.assertEqual(statuses["omniwm-seed"], "ok")
+    def test_drift_between_omniwm_seed_and_live_file_warns(self) -> None:
+        (self.home / ".config/omniwm/settings.toml").write_text('[general]\nsystemHyperTrigger = "None"\n')
+        self.assertEqual(self.diagnose()["omniwm-seed"], "warn")
+
+    def test_live_file_replaced_by_an_app_warns(self) -> None:
+        live = self.home / ".config/ghostty/config"
+        live.unlink()
+        live.write_text("font-size = 18\n")
+        self.assertEqual(self.diagnose()["live-links"], "warn")
+
+    def test_rex_files_are_checked_too(self) -> None:
+        (self.home / ".config/rex/init.lua").unlink()
+        self.assertEqual(self.diagnose()["live-links"], "warn")
 
 
 if __name__ == "__main__":

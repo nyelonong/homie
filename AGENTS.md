@@ -15,21 +15,15 @@ make switch                     # PROFILE=zaki default
 # Install the GUI apps recorded in Brewfile (zaki profile only)
 make brew-bundle
 
-# Read-only check of OmniWM, skhd, Secure Input, the Caps Lock remap, and seed drift
+# Read-only check of OmniWM, skhd, Secure Input, the Caps Lock remap, seed drift, and live links
 make doctor
 
 # OmniWM: the live settings file is app-owned, not a symlink
 make omniwm-deploy              # stop app, push seed → live file, restart
 make omniwm-harvest             # pull live file → seed for review
 
-# Ghostty: the live config file is app-owned, not a symlink
-make ghostty-deploy             # push seed → live config
-make ghostty-harvest            # pull live config → seed for review
-
-# Herdr: validate TOML and atomically transfer writable config
-make herdr-deploy              # push seed → live config
-make herdr-harvest             # pull live config → seed for review
-make test-herdr                # in-process config-transfer unit tests
+# Live config links (Ghostty, Herdr, Helix, Starship, Rex, skhd, Zed keymap)
+make test-live-config           # link targets, checkout path, first-switch adoption
 
 # Update locked inputs and apply
 make update
@@ -53,12 +47,13 @@ The configuration has four layers:
 1. **`flake.nix`** declares locked nixpkgs and Home Manager inputs, exposes the locked `home-manager` and `mise` apps for both supported systems, and defines the three active `homeConfigurations`. Each profile combines `(import ./home.nix)` with one module from `hosts/`.
 
 2. **`home.nix`** is the ordered shared-module manifest, not a large option module:
-   - **`modules/base.nix`** owns shared CLI packages, `GOPATH`/`GOBIN`, session PATH, fonts, XDG enablement, and static dotfile mappings. Add CLI tools here. Add a `home.file` entry when adding a file under `config/`.
+   - **`modules/live-config.nix`** owns `homie.checkout` (default `~/homie`) and `homie.liveFiles`, which link files below `$HOME` straight into the checkout with `mkOutOfStoreSymlink`. Its `adoptLiveFiles` activation removes an old plain file only when it matches the checkout and otherwise stops the switch.
+   - **`modules/base.nix`** owns shared CLI packages, `GOPATH`/`GOBIN`, session PATH, fonts, XDG enablement, and shared live config files. Add CLI tools here. Add a `homie.liveFiles` entry when adding a file under `config/`.
    - **`modules/runtimes.nix`** owns direnv, mise integration, and global runtime pins.
    - **`modules/shell.nix`** owns shared Zsh aliases, generic Pi provider wrappers, zoxide, fzf, and Starship.
    - **`modules/skhd.nix`** owns skhd, `~/.skhdrc`, its launchd agent, and reload activation for Darwin profiles.
-   - **`modules/ghostty.nix`** owns the Ghostty seed and the app-owned live config for Darwin profiles.
-   - **`modules/herdr.nix`** owns the Darwin-only Herdr package and writable config seed.
+   - **`modules/ghostty.nix`** owns the Ghostty live config link for Darwin profiles.
+   - **`modules/herdr.nix`** owns the Darwin-only Herdr package and its live config link (Herdr writes settings in place, so the link survives).
    - **`modules/omniwm.nix`** owns the OmniWM settings seed for Darwin profiles.
 
 3. **`hosts/`** contains active profile ownership:
@@ -67,7 +62,7 @@ The configuration has four layers:
    - `windows.nix` owns WSL identity and home paths.
    Darwin-only behavior shared by both macOS profiles is gated by `pkgs.stdenv.hostPlatform.isDarwin`.
 
-4. **Configuration sources are separated by writer ownership.** `config/` mirrors paths below `~/.config`; `.gitconfig` and `.skhdrc` mirror files directly below `$HOME`. Home Manager deploys these as read-only store files. `apps/omniwm/settings.toml` and `apps/ghostty/config` are seeds because their live files remain writable and app-owned.
+4. **Configuration sources are separated by writer ownership.** `config/` mirrors paths below `~/.config`; `.gitconfig` and `.skhdrc` mirror files directly below `$HOME`. Files in `config/` and `.skhdrc` are live links into the checkout, so app edits land in the repository without a switch. `.gitconfig` stays a read-only store file. `apps/omniwm/settings.toml` and `apps/zed/settings.json` are seeds because those apps replace their live files on save, which would break a link.
 
 `history/hosts/` contains inactive ByteDance and Tokopedia records. They preserve former-employer history and must not be imported into `flake.nix` or presented as supported profiles.
 
@@ -76,8 +71,8 @@ The configuration has four layers:
 - **Three package sources coexist by design.** Nix owns CLI tools; mise owns language runtimes; Brew owns macOS GUI applications and anything not suited to Nix. Do not move language runtimes into `home.packages` or CLI tools into Brew.
 - **`config/` follows target paths.** `config/starship.toml` is intentionally flat because its target is `~/.config/starship.toml`; Helix and Zed keymap use nested target directories. App-owned settings such as OmniWM and Zed live under `apps/`.
 - **Zed's shared seed must remain strict JSON.** `make validate-zed` checks `apps/zed/settings.json`; JSON comments and trailing commas are not supported.
-- **New static config needs an explicit mapping.** `modules/base.nix` no longer recursively links all of `config/`, allowing profile-specific overrides. App-owned settings are seeded by activation and remain writable by the app.
-- **App-owned settings use seeds.** Graduate a tool from `config/` to `apps/<tool>/` when its live file must stay writable instead of a read-only symlink. Add explicit deploy/harvest behavior rather than making the live file read-only.
+- **New config needs an explicit `homie.liveFiles` mapping.** Nothing links all of `config/` at once, allowing profile-specific files. Rex is mapped per file in `hosts/personal.nix`. Keep `scripts/doctor.py`'s `LIVE_FILES` in step.
+- **Check how an app saves before linking it.** An app that writes in place keeps the link; one that writes a temporary file and renames it replaces the link with a plain file. Put such apps under `apps/<tool>/` with a seed and explicit deploy/harvest targets instead.
 - **Runtime pins live in `modules/runtimes.nix`.** After changing one, run `make switch` and `mise install`. Projects may still override pins with `mise.toml` or `.tool-versions`.
 - **`NIXPKGS_ALLOW_UNFREE=1`**, `GOPATH`, `GOBIN`, and the mise shim fallback live in `modules/base.nix`. The shim path is required by non-interactive shells, editors, hooks, and launchd.
 - **Shell aliases live in `modules/shell.nix`.** They depend on their corresponding packages in `modules/base.nix`.
