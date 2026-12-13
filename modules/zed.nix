@@ -7,15 +7,13 @@ in
     type = lib.types.enum [
       "public"
       "private"
-      "none"
     ];
     default = "public";
     description = ''
       Where Zed's settings.json links to. "public" uses apps/zed/settings.json in this
       repository; "private" uses zed/settings.json in homie.privateCheckout, for machines
       whose settings hold values (such as Cekat's agent_servers.pi-acp) that must stay out
-      of the public repository; "none" leaves settings.json alone, for machines where Zed is
-      only used now and then.
+      of the public repository.
     '';
   };
 

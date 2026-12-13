@@ -93,7 +93,8 @@ in
             rm "$live"
           else
             echo "homie: $live has edits that are not in $repo." >&2
-            echo "homie: copy it there (cp \"$live\" \"$repo\") or delete it, then switch again." >&2
+            echo "homie: copy it there (cp \"$live\" \"$repo\"), or keep it aside" >&2
+            echo "homie: (mv \"$live\" \"$live.homie-backup\"), then switch again." >&2
             homie_blocked=1
           fi
         fi

@@ -40,7 +40,7 @@ class LiveConfigTest(unittest.TestCase):
         rex = {f".config/rex/{path.name}" for path in (REPO_ROOT / "config/rex").iterdir() if path.is_file()}
         expected = {
             "zaki": SHARED | DARWIN_ONLY | rex | {ZED_SETTINGS},
-            "zaki@cekat": SHARED | DARWIN_ONLY | rex,
+            "zaki@cekat": SHARED | DARWIN_ONLY | rex | {ZED_SETTINGS},
             "zaki@windows": SHARED | {ZED_SETTINGS},
         }
         for profile, targets in expected.items():
@@ -141,6 +141,7 @@ class AdoptionTest(unittest.TestCase):
 
         self.assertNotEqual(result.returncode, 0)
         self.assertIn(str(self.live), result.stderr)
+        self.assertIn(".homie-backup", result.stderr)
         self.assertEqual(self.live.read_text(), "font-size = 42\n")
 
     def test_existing_links_are_left_alone(self) -> None:

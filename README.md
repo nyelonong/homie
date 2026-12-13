@@ -117,12 +117,13 @@ active workspace between monitors with `cmd+alt+shift+arrow` (skhd → `omniwmct
 workspace move-to-monitor`); placement is manual and authoritative — there is no
 runtime routing agent that could override it.
 
-Zed's settings file links into `apps/zed/settings.json` on the personal Mac and WSL2. On the
-Cekat Mac homie leaves it alone (`homie.zed.settings = "none"`), since Zed is only used there
-now and then. `make validate-zed` rejects `agent_servers.pi-acp` in the shared file. If Zed
-replaces the link with a plain file, harvest it back with `PROFILE=zaki make zed-harvest`.
-Harvest rejects `agent_servers.pi-acp`, and `zed-harvest` and `zed-deploy` refuse the Cekat
-profile.
+Zed's settings file links into `apps/zed/settings.json` on every profile, the Cekat Mac
+included. `make validate-zed` and `make zed-harvest` reject `agent_servers.pi-acp`, so work
+agent settings never enter the shared file. Before the first switch on the Cekat Mac, move
+the existing settings aside (`mv ~/.config/zed/settings.json
+~/.config/zed/settings.json.cekat-backup`); a switch never overwrites a plain file that
+differs from the repo, it stops and says so. If Zed replaces the link with a plain file,
+harvest it back with `PROFILE=<profile> make zed-harvest`.
 
 ### Live config links
 
@@ -161,13 +162,13 @@ modules/shell.nix    shared Zsh, aliases, and prompt configuration
 modules/skhd.nix     shared Darwin skhd configuration and launchd lifecycle
 modules/ghostty.nix  shared Darwin Ghostty live config link
 modules/omniwm.nix   shared Darwin OmniWM live settings link
-modules/zed.nix      Zed settings: link into this repo, the private checkout, or none
+modules/zed.nix      Zed settings: link into this repo or the private checkout
 hosts/               active per-machine identity, packages, and overrides
 history/hosts/       inactive former-employer configuration records
 config/              mirrors ~/.config as live links (starship, helix, Zed keymap,
                      Ghostty, Herdr, Rex)
 apps/omniwm/         OmniWM settings (live link, app rewrites it)
-apps/zed/            Zed settings (live link; left alone on Cekat)
+apps/zed/            Zed settings (live link on every profile)
 scripts/, tests/     validation and behavior regressions
 .gitconfig           → ~/.gitconfig
 .skhdrc              → ~/.skhdrc (live link) for both Darwin profiles

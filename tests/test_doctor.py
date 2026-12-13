@@ -80,11 +80,10 @@ class DoctorTest(unittest.TestCase):
                 self.replace_link_with_file(target)
                 self.assertEqual(self.diagnose()["live-links"], "warn")
 
-    def test_cekat_leaves_zed_settings_alone(self) -> None:
+    def test_cekat_zed_settings_replaced_by_the_app_warn(self) -> None:
         self.replace_link_with_file(".config/zed/settings.json")
-        self.assertEqual(self.diagnose("zaki@cekat")["live-links"], "ok")
+        self.assertEqual(self.diagnose("zaki@cekat")["live-links"], "warn")
         self.assertNotIn("private-links", self.diagnose("zaki@cekat"))
-        self.assertEqual(self.diagnose("zaki")["live-links"], "warn")
 
     def use_private_file(self) -> Path:
         files = {"zaki": [(".config/example/private.toml", "example/private.toml")]}

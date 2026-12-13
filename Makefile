@@ -83,11 +83,10 @@ omniwm-harvest: ## Copy a live OmniWM file that replaced its link back into the 
 	diff -u apps/omniwm/settings.toml ~/.config/omniwm/settings.toml && echo "no changes" || cp ~/.config/omniwm/settings.toml apps/omniwm/settings.toml
 	@echo "Review the diff above (git diff), then commit what you want to keep."
 
-zed-deploy: validate-zed ## Seed Zed with the shared repository settings (not Cekat)
+zed-deploy: validate-zed ## Seed Zed with the shared repository settings
 	@set -eu; \
 	case "$(PROFILE)" in \
-	  zaki@cekat) echo "Zed settings are not managed on the Cekat Mac" >&2; exit 2 ;; \
-	  zaki|zaki@windows) seed=apps/zed/settings.json ;; \
+	  zaki|zaki@cekat|zaki@windows) seed=apps/zed/settings.json ;; \
 	  *) echo "unsupported PROFILE=$(PROFILE)" >&2; exit 2 ;; \
 	esac; \
 	live="$$HOME/.config/zed/settings.json"; \
@@ -100,13 +99,12 @@ zed-deploy: validate-zed ## Seed Zed with the shared repository settings (not Ce
 	mv -f "$$tmp" "$$live"; \
 	trap - EXIT HUP INT TERM
 
-zed-harvest: validate-zed ## Pull live Zed settings back into the shared repository seed (not Cekat)
+zed-harvest: validate-zed ## Pull live Zed settings back into the shared repository seed
 	@set -eu; \
 	live="$$HOME/.config/zed/settings.json"; \
 	if [ ! -f "$$live" ]; then echo "missing Zed settings: $$live" >&2; exit 1; fi; \
 	case "$(PROFILE)" in \
-	  zaki@cekat) echo "Zed settings are not managed on the Cekat Mac" >&2; exit 2 ;; \
-	  zaki|zaki@windows) ;; \
+	  zaki|zaki@cekat|zaki@windows) ;; \
 	  *) echo "unsupported PROFILE=$(PROFILE)" >&2; exit 2 ;; \
 	esac; \
 	tmp="$$(mktemp apps/zed/settings.json.tmp.XXXXXX)"; \
