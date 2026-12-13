@@ -47,7 +47,7 @@ The configuration has four layers:
 1. **`flake.nix`** declares locked nixpkgs and Home Manager inputs, exposes the locked `home-manager` and `mise` apps for both supported systems, and defines the three active `homeConfigurations`. Each profile combines `(import ./home.nix)` with one module from `hosts/`.
 
 2. **`home.nix`** is the ordered shared-module manifest, not a large option module:
-   - **`modules/live-config.nix`** owns `homie.checkout` (default `~/homie`) and `homie.liveFiles`, which link files below `$HOME` straight into the checkout with `mkOutOfStoreSymlink`. Its `adoptLiveFiles` activation removes an old plain file only when it matches the checkout and otherwise stops the switch.
+   - **`modules/live-config.nix`** owns `homie.checkout` (default `~/homie`) and `homie.liveFiles`, which link files below `$HOME` straight into the checkout with `mkOutOfStoreSymlink`. Its `adoptLiveFiles` activation removes an old plain file only when it matches the checkout and otherwise stops the switch. It also owns `homie.privateCheckout` (default `~/homie-private`) and `homie.privateFiles` for work or sensitive files kept in the private homie-private repository. That repository is never a flake input, so this one builds without it; a plain live file whose private copy is missing is moved into the private checkout once every file has passed.
    - **`modules/base.nix`** owns shared CLI packages, `GOPATH`/`GOBIN`, session PATH, fonts, XDG enablement, and shared live config files. Add CLI tools here. Add a `homie.liveFiles` entry when adding a file under `config/`.
    - **`modules/runtimes.nix`** owns direnv, mise integration, and global runtime pins.
    - **`modules/shell.nix`** owns shared Zsh aliases, generic Pi provider wrappers, zoxide, fzf, and Starship.
@@ -55,7 +55,7 @@ The configuration has four layers:
    - **`modules/ghostty.nix`** owns the Ghostty live config link for Darwin profiles.
    - **`modules/herdr.nix`** owns the Darwin-only Herdr package and its live config link (Herdr writes settings in place, so the link survives).
    - **`modules/omniwm.nix`** owns the OmniWM settings live link for Darwin profiles.
-   - **`modules/zed.nix`** owns Zed's settings: a live link by default, or a seed where `homie.zed.linkSettings = false` (Cekat, whose work-only `agent_servers.pi-acp` must stay out of the public repository).
+   - **`modules/zed.nix`** owns Zed's settings: a live link by default, or a link into homie-private where `homie.zed.settings = "private"` (Cekat, whose work-only `agent_servers.pi-acp` must stay out of the public repository).
 
 3. **`hosts/`** contains active profile ownership:
    - `personal.nix` owns personal-only packages and environment overrides.
@@ -73,7 +73,8 @@ The configuration has four layers:
 - **`config/` follows target paths.** `config/starship.toml` is intentionally flat because its target is `~/.config/starship.toml`; Helix and Zed keymap use nested target directories. Settings the app rewrites itself, such as OmniWM and Zed, live under `apps/`.
 - **Zed's shared settings must remain strict JSON without `agent_servers.pi-acp`.** `make validate-zed` checks `apps/zed/settings.json`; JSON comments and trailing commas are not supported.
 - **New config needs an explicit `homie.liveFiles` mapping.** Nothing links all of `config/` at once, allowing profile-specific files. Rex is mapped per file in `hosts/personal.nix`. Keep `scripts/doctor.py`'s `LIVE_FILES` in step.
-- **Check how an app saves before linking it.** An app that writes in place keeps the link; one that writes a temporary file and renames it replaces the link with a plain file. Apps that rewrite their own settings go under `apps/<tool>/` with harvest as a fallback; if `make doctor` shows the link keeps breaking, turn that app back into a seed (as `modules/zed.nix` does with `linkSettings = false`).
+- **Check how an app saves before linking it.** An app that writes in place keeps the link; one that writes a temporary file and renames it replaces the link with a plain file. Apps that rewrite their own settings go under `apps/<tool>/` with harvest as a fallback; if `make doctor` shows the link keeps breaking, turn that app back into a seed.
+- **Work or sensitive values never enter this public repository.** Put such files in homie-private through `homie.privateFiles`, and keep `scripts/doctor.py`'s private list in step.
 - **Runtime pins live in `modules/runtimes.nix`.** After changing one, run `make switch` and `mise install`. Projects may still override pins with `mise.toml` or `.tool-versions`.
 - **`NIXPKGS_ALLOW_UNFREE=1`**, `GOPATH`, `GOBIN`, and the mise shim fallback live in `modules/base.nix`. The shim path is required by non-interactive shells, editors, hooks, and launchd.
 - **Shell aliases live in `modules/shell.nix`.** They depend on their corresponding packages in `modules/base.nix`.

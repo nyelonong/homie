@@ -25,8 +25,9 @@ LIVE_FILES = (
     (".config/omniwm/settings.toml", "apps/omniwm/settings.toml"),
 )
 ZED_SETTINGS = (".config/zed/settings.json", "apps/zed/settings.json")
-# Profiles whose Zed settings stay an app-owned copy (homie.zed.linkSettings = false).
-UNLINKED_ZED_PROFILES = {"zaki@cekat"}
+# Profiles whose Zed settings link into homie-private (homie.zed.settings = "private").
+PRIVATE_ZED_PROFILES = {"zaki@cekat"}
+PRIVATE_ZED_SETTINGS = (".config/zed/settings.json", "zed/settings.json")
 
 
 def run(*command: str) -> str:
@@ -58,16 +59,23 @@ def wants_caps_lock_hyper(settings_text: str) -> bool:
 
 def live_files(repo: Path, profile: str = "zaki") -> list[tuple[str, str]]:
     rex = sorted(path.name for path in (repo / "config/rex").glob("*") if path.is_file())
-    zed = [] if profile in UNLINKED_ZED_PROFILES else [ZED_SETTINGS]
+    zed = [] if profile in PRIVATE_ZED_PROFILES else [ZED_SETTINGS]
     return [*LIVE_FILES, *zed, *((f".config/rex/{name}", f"config/rex/{name}") for name in rex)]
+
+
+def private_files(profile: str = "zaki") -> list[tuple[str, str]]:
+    return [PRIVATE_ZED_SETTINGS] if profile in PRIVATE_ZED_PROFILES else []
 
 
 def linked_into(live: Path, source: Path) -> bool:
     return live.is_symlink() and live.resolve() == source.resolve()
 
 
-def check_stack(home: Path, repo: Path, runner=run, profile: str = "zaki") -> list[tuple[str, str, str]]:
+def check_stack(
+    home: Path, repo: Path, runner=run, profile: str = "zaki", private_repo: Path | None = None
+) -> list[tuple[str, str, str]]:
     results: list[tuple[str, str, str]] = []
+    private_repo = private_repo or home / "homie-private"
 
     def report(status: str, name: str, detail: str) -> None:
         results.append((status, name, detail))
@@ -120,6 +128,23 @@ def check_stack(home: Path, repo: Path, runner=run, profile: str = "zaki") -> li
         )
     else:
         report("ok", "live-links", "all live files link into the checkout")
+
+    private = private_files(profile)
+    if private:
+        broken = [
+            target for target, source in private if not linked_into(home / target, private_repo / source)
+        ]
+        if not private_repo.is_dir():
+            report("warn", "private-links", f"{private_repo} is missing; clone homie-private there, then make switch")
+        elif broken:
+            report(
+                "warn",
+                "private-links",
+                f"not linked into {private_repo}: {', '.join(broken)}; copy any edits there "
+                f"(e.g. cp ~/{broken[0]} {private_repo}/{dict(private)[broken[0]]}), then make switch",
+            )
+        else:
+            report("ok", "private-links", "private files link into homie-private")
 
     return results
 

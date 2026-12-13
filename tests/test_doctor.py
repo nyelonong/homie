@@ -27,6 +27,7 @@ class DoctorTest(unittest.TestCase):
         self.addCleanup(self._directory.cleanup)
         root = Path(self._directory.name)
         self.home, self.repo = root / "home", root / "repo"
+        self.private = self.home / "homie-private"
         omniwm = '[general]\nsystemHyperTrigger = "Caps Lock"\n'
         (self.repo / "apps/omniwm").mkdir(parents=True)
         (self.repo / "apps/omniwm/settings.toml").write_text(omniwm)
@@ -78,10 +79,29 @@ class DoctorTest(unittest.TestCase):
                 self.replace_link_with_file(target)
                 self.assertEqual(self.diagnose()["live-links"], "warn")
 
-    def test_cekat_zed_settings_stay_a_plain_file(self) -> None:
-        self.replace_link_with_file(".config/zed/settings.json")
-        self.assertEqual(self.diagnose("zaki@cekat")["live-links"], "ok")
+    def link_cekat_zed_privately(self) -> Path:
+        private_file = self.private / "zed/settings.json"
+        private_file.parent.mkdir(parents=True)
+        private_file.write_text('{"agent_servers": {}}\n')
+        live = self.home / ".config/zed/settings.json"
+        live.unlink()
+        live.symlink_to(private_file)
+        return live
+
+    def test_cekat_zed_settings_link_into_homie_private(self) -> None:
+        self.link_cekat_zed_privately()
+        statuses = self.diagnose("zaki@cekat")
+        self.assertEqual((statuses["live-links"], statuses["private-links"]), ("ok", "ok"))
         self.assertEqual(self.diagnose("zaki")["live-links"], "warn")
+        self.assertNotIn("private-links", self.diagnose("zaki"))
+
+    def test_cekat_zed_settings_replaced_by_the_app_warn(self) -> None:
+        self.link_cekat_zed_privately()
+        self.replace_link_with_file(".config/zed/settings.json")
+        self.assertEqual(self.diagnose("zaki@cekat")["private-links"], "warn")
+
+    def test_missing_homie_private_warns_on_cekat(self) -> None:
+        self.assertEqual(self.diagnose("zaki@cekat")["private-links"], "warn")
 
     def test_live_file_replaced_by_an_app_warns(self) -> None:
         live = self.home / ".config/ghostty/config"
