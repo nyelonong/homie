@@ -117,24 +117,18 @@ active workspace between monitors with `cmd+alt+shift+arrow` (skhd → `omniwmct
 workspace move-to-monitor`); placement is manual and authoritative — there is no
 runtime routing agent that could override it.
 
-Zed's settings file links into `apps/zed/settings.json` on the personal Mac and WSL2. On the
-Cekat Mac it links into the private checkout instead (`~/homie-private/zed/settings.json`,
-`homie.zed.settings = "private"`), because its work-only settings must not reach this public
-repository. `make validate-zed` rejects `agent_servers.pi-acp` in the shared file. If Zed
-replaces the link with a plain file, harvest it back:
-
-```sh
-PROFILE=zaki make zed-harvest                          # personal Mac and WSL2
-cp ~/.config/zed/settings.json ~/homie-private/zed/    # Cekat Mac
-```
-
-Harvest rejects `agent_servers.pi-acp` for every profile, and `zed-harvest` and `zed-deploy`
-refuse the Cekat profile so its settings never touch the shared file.
+Zed's settings file links into `apps/zed/settings.json` on every profile, the Cekat Mac
+included. `make validate-zed` and `make zed-harvest` reject `agent_servers.pi-acp`, so work
+agent settings never enter the shared file. Before the first switch on the Cekat Mac, move
+the existing settings aside (`mv ~/.config/zed/settings.json
+~/.config/zed/settings.json.cekat-backup`); a switch never overwrites a plain file that
+differs from the repo, it stops and says so. If Zed replaces the link with a plain file,
+harvest it back with `PROFILE=<profile> make zed-harvest`.
 
 ### Live config links
 
 Ghostty, Herdr, Helix, Starship, Rex, skhd, OmniWM, and Zed read files that link into
-`~/homie` (Cekat's Zed settings link into `~/homie-private`). Edit them from the app or from `~` and the change shows up in `git diff`; no
+`~/homie`. Edit them from the app or from `~` and the change shows up in `git diff`; no
 `make switch` or harvest is needed. Reload the app as usual (Ghostty: `Cmd+Shift+,`).
 
 `homie.checkout` (default `~/homie`) sets where the links point. On the first switch after
@@ -143,30 +137,18 @@ matches the repository; otherwise the switch stops and names the file, so copy i
 into the repository first. `make doctor` warns if an app later replaces a link with a plain
 file.
 
-### Private config (homie-private)
+### Private config
 
-Work-only or sensitive files live in a second, private repository cloned to `~/homie-private`
-(`homie.privateCheckout`), listed per host in `homie.privateFiles`. It is not a flake input:
+Work-only or sensitive files live in a private checkout at `~/homie-private`
+(`homie.privateCheckout`), managed separately outside this repository and listed per host in
+`homie.privateFiles`. It is not a flake input:
 this repository only names paths in it, so it still evaluates and builds in CI and for anyone
-without access, and the private files stay live links like the public ones. Today it holds
-one file:
-
-```text
-~/homie-private/
-  zed/settings.json    Cekat Mac Zed settings (agent_servers.pi-acp and other work values)
-```
-
-On the Cekat Mac, clone it before switching:
-
-```sh
-git clone git@github.com:nyelonong/homie-private.git ~/homie-private
-PROFILE=zaki@cekat make switch
-```
-
-If the private file does not exist yet, the switch moves the current plain
-`~/.config/zed/settings.json` into `~/homie-private/zed/` and links it; commit it there. A
-missing `~/homie-private` stops the switch with a message, and `make doctor` checks these
-links as `private-links`.
+without access, and the private files stay live links like the public ones. No profile
+links a private file today, so the checkout is optional. Once a host lists one, put the
+private checkout in place before switching. If a private file does not exist there yet, the
+switch moves the current plain file into the checkout and links it; commit it there. A
+missing `~/homie-private` then stops the switch with a message, and `make doctor` checks
+these links as `private-links`.
 
 ## Layout
 
@@ -180,13 +162,13 @@ modules/shell.nix    shared Zsh, aliases, and prompt configuration
 modules/skhd.nix     shared Darwin skhd configuration and launchd lifecycle
 modules/ghostty.nix  shared Darwin Ghostty live config link
 modules/omniwm.nix   shared Darwin OmniWM live settings link
-modules/zed.nix      Zed settings: link into this repo, or into homie-private
+modules/zed.nix      Zed settings: link into this repo or the private checkout
 hosts/               active per-machine identity, packages, and overrides
 history/hosts/       inactive former-employer configuration records
 config/              mirrors ~/.config as live links (starship, helix, Zed keymap,
                      Ghostty, Herdr, Rex)
 apps/omniwm/         OmniWM settings (live link, app rewrites it)
-apps/zed/            Zed settings (live link; Cekat links into homie-private)
+apps/zed/            Zed settings (live link on every profile)
 scripts/, tests/     validation and behavior regressions
 .gitconfig           → ~/.gitconfig
 .skhdrc              → ~/.skhdrc (live link) for both Darwin profiles

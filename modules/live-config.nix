@@ -76,13 +76,13 @@ in
         live="$HOME/$2"
         repo="$3"
         if [ "$kind" = private ] && [ ! -d ${lib.escapeShellArg cfg.privateCheckout} ]; then
-          echo "homie: ${cfg.privateCheckout} is missing; clone homie-private there or set homie.privateCheckout" >&2
+          echo "homie: ${cfg.privateCheckout} is missing; put the private config checkout there or set homie.privateCheckout" >&2
           homie_blocked=1
         elif [ ! -f "$repo" ]; then
           if [ "$kind" = private ] && [ -f "$live" ] && [ ! -L "$live" ]; then
             homie_moves+=("$live" "$repo")
           elif [ "$kind" = private ]; then
-            echo "homie: $repo is missing; add it to homie-private" >&2
+            echo "homie: $repo is missing; add it to the private config checkout" >&2
             homie_blocked=1
           else
             echo "homie: $repo is missing; clone homie to ${cfg.checkout} or set homie.checkout" >&2
@@ -93,7 +93,8 @@ in
             rm "$live"
           else
             echo "homie: $live has edits that are not in $repo." >&2
-            echo "homie: copy it there (cp \"$live\" \"$repo\") or delete it, then switch again." >&2
+            echo "homie: copy it there (cp \"$live\" \"$repo\"), or keep it aside" >&2
+            echo "homie: (mv \"$live\" \"$live.homie-backup\"), then switch again." >&2
             homie_blocked=1
           fi
         fi
@@ -107,7 +108,7 @@ in
       while [ "$#" -gt 0 ]; do
         mkdir -p "$(dirname "$2")"
         mv "$1" "$2"
-        echo "homie: moved $1 into $2; commit it in homie-private" >&2
+        echo "homie: moved $1 into $2; commit it in the private config checkout" >&2
         shift 2
       done
     '';
