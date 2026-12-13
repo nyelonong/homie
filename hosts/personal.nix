@@ -1,4 +1,10 @@
-{ pkgs, config, ... }: {
+{
+  pkgs,
+  config,
+  lib,
+  ...
+}:
+{
   programs.zsh.shellAliases = {
     k = "kubectl";
     kgp = "kubectl get pods";
@@ -51,11 +57,11 @@
     mongosh
   ];
 
-  home.file.".config/rex" = {
-    source = ../config/rex;
-    recursive = true;
-    force = true;
-  };
+  # Each Rex file links into the checkout; Rex may keep its own files beside them.
+  homie.liveFiles = lib.mapAttrs' (name: _: {
+    name = ".config/rex/${name}";
+    value = "config/rex/${name}";
+  }) (lib.filterAttrs (_: type: type == "regular") (builtins.readDir ../config/rex));
 
   home.sessionVariables = {
     "GEMINI_CLI_HOME" = "${config.home.homeDirectory}/.gemini";

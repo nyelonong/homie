@@ -105,33 +105,29 @@ class ProfileBoundaryTest(unittest.TestCase):
             with self.subTest(profile="zaki@windows", path=path, name=name):
                 self.assertFalse(self.config_has("zaki@windows", path, name))
 
-    def test_ghostty_seed_belongs_to_darwin_profiles(self) -> None:
+    def test_ghostty_live_link_belongs_to_darwin_profiles(self) -> None:
         for profile in ("zaki", "zaki@cekat"):
             with self.subTest(profile=profile):
-                self.assertTrue(self.config_has(profile, "home.activation", "seedGhostty"))
-                self.assertFalse(
-                    self.config_has(profile, "home.file", ".config/ghostty/config")
-                )
+                self.assertTrue(self.config_has(profile, "home.file", ".config/ghostty/config"))
+                self.assertFalse(self.config_has(profile, "home.activation", "seedGhostty"))
 
         with self.subTest(profile="zaki@windows"):
-            self.assertFalse(self.config_has("zaki@windows", "home.activation", "seedGhostty"))
             self.assertFalse(
                 self.config_has("zaki@windows", "home.file", ".config/ghostty/config")
             )
 
-    def test_omniwm_lifecycle_belongs_to_darwin_profiles(self) -> None:
-        boundaries = (
-            ("home.activation", "seedOmniWM"),
-        )
-
+    def test_omniwm_live_link_belongs_to_darwin_profiles(self) -> None:
         for profile in ("zaki", "zaki@cekat"):
-            for path, name in boundaries:
-                with self.subTest(profile=profile, path=path, name=name):
-                    self.assertTrue(self.config_has(profile, path, name))
+            with self.subTest(profile=profile):
+                self.assertTrue(
+                    self.config_has(profile, "home.file", ".config/omniwm/settings.toml")
+                )
+                self.assertFalse(self.config_has(profile, "home.activation", "seedOmniWM"))
 
-        for path, name in boundaries:
-            with self.subTest(profile="zaki@windows", path=path, name=name):
-                self.assertFalse(self.config_has("zaki@windows", path, name))
+        with self.subTest(profile="zaki@windows"):
+            self.assertFalse(
+                self.config_has("zaki@windows", "home.file", ".config/omniwm/settings.toml")
+            )
 
     def test_shell_has_no_cmux_pi_wrappers(self) -> None:
         for profile in ("zaki", "zaki@cekat", "zaki@windows"):
@@ -143,22 +139,14 @@ class ProfileBoundaryTest(unittest.TestCase):
                 self.assertNotIn("function pi-openrouter()", init)
                 self.assertNotIn("CMUX_BUNDLED_CLI_PATH", init)
 
-    def test_zed_settings_are_app_owned_and_use_the_shared_seed(self) -> None:
-        for profile in ("zaki", "zaki@cekat", "zaki@windows"):
+    def test_zed_settings_link_except_on_cekat(self) -> None:
+        for profile, linked in (("zaki", True), ("zaki@windows", True), ("zaki@cekat", False)):
             with self.subTest(profile=profile):
-                self.assertTrue(self.config_has(profile, "home.activation", "seedZed"))
-                self.assertFalse(
-                    self.config_has(
-                        profile,
-                        "home.file",
-                        ".config/zed/settings.json",
-                    )
+                self.assertEqual(
+                    self.config_has(profile, "home.file", ".config/zed/settings.json"), linked
                 )
-
-        for profile in ("zaki", "zaki@cekat", "zaki@windows"):
-            with self.subTest(profile=profile):
-                self.assertFalse(
-                    self.config_has(profile, "home.activation", "seedCekatZed")
+                self.assertEqual(
+                    self.config_has(profile, "home.activation", "seedZed"), not linked
                 )
 
 

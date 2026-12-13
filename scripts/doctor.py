@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Read-only health check for the macOS keyboard and window-manager stack."""
+"""Read-only health check for the macOS keyboard and window-manager stack and live config links."""
 
 from pathlib import Path
 import os
@@ -13,6 +13,20 @@ REPO_ROOT = Path(__file__).resolve().parent.parent
 CAPS_LOCK = 0x700000039
 F18 = 0x70000006D
 SKHD_LABEL = "org.nix-community.home.skhd"
+# Live files linked into the checkout (homie.liveFiles), as path below $HOME -> path in the repo.
+LIVE_FILES = (
+    (".config/starship.toml", "config/starship.toml"),
+    (".config/helix/config.toml", "config/helix/config.toml"),
+    (".config/helix/languages.toml", "config/helix/languages.toml"),
+    (".config/zed/keymap.json", "config/zed/keymap.json"),
+    (".config/ghostty/config", "config/ghostty/config"),
+    (".config/herdr/config.toml", "config/herdr/config.toml"),
+    (".skhdrc", ".skhdrc"),
+    (".config/omniwm/settings.toml", "apps/omniwm/settings.toml"),
+)
+ZED_SETTINGS = (".config/zed/settings.json", "apps/zed/settings.json")
+# Profiles whose Zed settings stay an app-owned copy (homie.zed.linkSettings = false).
+UNLINKED_ZED_PROFILES = {"zaki@cekat"}
 
 
 def run(*command: str) -> str:
@@ -42,14 +56,17 @@ def wants_caps_lock_hyper(settings_text: str) -> bool:
     return general.get("systemHyperTrigger") == "Caps Lock"
 
 
-def same_file(left: Path, right: Path) -> bool:
-    try:
-        return left.read_bytes() == right.read_bytes()
-    except OSError:
-        return False
+def live_files(repo: Path, profile: str = "zaki") -> list[tuple[str, str]]:
+    rex = sorted(path.name for path in (repo / "config/rex").glob("*") if path.is_file())
+    zed = [] if profile in UNLINKED_ZED_PROFILES else [ZED_SETTINGS]
+    return [*LIVE_FILES, *zed, *((f".config/rex/{name}", f"config/rex/{name}") for name in rex)]
 
 
-def check_stack(home: Path, repo: Path, runner=run) -> list[tuple[str, str, str]]:
+def linked_into(live: Path, source: Path) -> bool:
+    return live.is_symlink() and live.resolve() == source.resolve()
+
+
+def check_stack(home: Path, repo: Path, runner=run, profile: str = "zaki") -> list[tuple[str, str, str]]:
     results: list[tuple[str, str, str]] = []
 
     def report(status: str, name: str, detail: str) -> None:
@@ -90,22 +107,26 @@ def check_stack(home: Path, repo: Path, runner=run) -> list[tuple[str, str, str]
         else:
             report("fail", "caps-remap", "Caps Lock Hyper is enabled but the F18 remap is missing; relaunch OmniWM")
 
-    drift = [
-        ("omniwm-seed", repo / "apps/omniwm/settings.toml", live_omniwm, "make omniwm-harvest or omniwm-deploy"),
-        ("ghostty-seed", repo / "apps/ghostty/config", home / ".config/ghostty/config", "make ghostty-harvest or ghostty-deploy"),
-        ("skhdrc", repo / ".skhdrc", home / ".skhdrc", "make switch"),
+    # An app that saves by replacing the file breaks its link; its edits then sit outside the repo.
+    broken = [
+        target for target, source in live_files(repo, profile) if not linked_into(home / target, repo / source)
     ]
-    for name, seed, live, fix in drift:
-        if same_file(seed, live):
-            report("ok", name, "matches live file")
-        else:
-            report("warn", name, f"differs from {live}; run: {fix}")
+    if broken:
+        report(
+            "warn",
+            "live-links",
+            f"not linked into {repo}: {', '.join(broken)}; copy any edits into the repo "
+            "(make omniwm-harvest or zed-harvest for those two), then make switch",
+        )
+    else:
+        report("ok", "live-links", "all live files link into the checkout")
 
     return results
 
 
 def main() -> int:
-    results = check_stack(Path.home(), REPO_ROOT)
+    profile = sys.argv[1] if len(sys.argv) > 1 else "zaki"
+    results = check_stack(Path.home(), REPO_ROOT, profile=profile)
     for status, name, detail in results:
         print(f"{status.upper():5} {name:14} {detail}")
     return 1 if any(status == "fail" for status, _, _ in results) else 0

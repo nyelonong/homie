@@ -1,4 +1,5 @@
 [
+  ./modules/live-config.nix
   ./modules/base.nix
   ./modules/runtimes.nix
   ./modules/shell.nix
@@ -6,5 +7,6 @@
   ./modules/ghostty.nix
   ./modules/herdr.nix
   ./modules/omniwm.nix
+  ./modules/zed.nix
   ./modules/macos-defaults.nix
 ]

@@ -69,40 +69,16 @@
       "${config.home.homeDirectory}/.opencode/bin"
     ];
 
-    # Replace app-created files at paths owned by the repository.
-    file = {
-      ".config/starship.toml" = {
-        source = ../config/starship.toml;
-        force = true;
-      };
-      ".config/helix/config.toml" = {
-        source = ../config/helix/config.toml;
-        force = true;
-      };
-      ".config/helix/languages.toml" = {
-        source = ../config/helix/languages.toml;
-        force = true;
-      };
-      ".config/zed/keymap.json" = {
-        text = builtins.readFile ../config/zed/keymap.json;
-        force = true;
-      };
-      ".gitconfig" = {
-        source = ../.gitconfig;
-      };
-    };
+    file.".gitconfig".source = ../.gitconfig;
   };
 
-  home.activation.seedZed = lib.hm.dag.entryAfter [ "writeBoundary" ] ''
-    live="$HOME/.config/zed/settings.json"
-    if [ -L "$live" ]; then
-      rm "$live"
-    fi
-    if [ ! -f "$live" ]; then
-      mkdir -p "$(dirname "$live")"
-      install -m 0644 "${../apps/zed/settings.json}" "$live"
-    fi
-  '';
+  # Linked straight into the checkout: edits made in these apps land in ~/homie without a switch.
+  homie.liveFiles = {
+    ".config/starship.toml" = "config/starship.toml";
+    ".config/helix/config.toml" = "config/helix/config.toml";
+    ".config/helix/languages.toml" = "config/helix/languages.toml";
+    ".config/zed/keymap.json" = "config/zed/keymap.json";
+  };
 
   xdg.enable = true;
   fonts.fontconfig.enable = true;
