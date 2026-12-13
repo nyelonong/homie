@@ -25,16 +25,6 @@ class ProfileBoundaryTest(unittest.TestCase):
         )
         return json.loads(result.stdout)
 
-    def config_text(self, profile: str, path: str) -> str:
-        target = f'.#homeConfigurations."{profile}".config.{path}'
-        return subprocess.run(
-            ["nix", "eval", "--raw", target],
-            cwd=ROOT,
-            check=True,
-            capture_output=True,
-            text=True,
-        ).stdout
-
     def package_names(self, profile: str) -> set[str]:
         target = f'.#homeConfigurations."{profile}".config.home.packages'
         result = subprocess.run(
@@ -109,7 +99,6 @@ class ProfileBoundaryTest(unittest.TestCase):
         for profile in ("zaki", "zaki@cekat"):
             with self.subTest(profile=profile):
                 self.assertTrue(self.config_has(profile, "home.file", ".config/ghostty/config"))
-                self.assertFalse(self.config_has(profile, "home.activation", "seedGhostty"))
 
         with self.subTest(profile="zaki@windows"):
             self.assertFalse(
@@ -122,22 +111,11 @@ class ProfileBoundaryTest(unittest.TestCase):
                 self.assertTrue(
                     self.config_has(profile, "home.file", ".config/omniwm/settings.toml")
                 )
-                self.assertFalse(self.config_has(profile, "home.activation", "seedOmniWM"))
 
         with self.subTest(profile="zaki@windows"):
             self.assertFalse(
                 self.config_has("zaki@windows", "home.file", ".config/omniwm/settings.toml")
             )
-
-    def test_shell_has_no_cmux_pi_wrappers(self) -> None:
-        for profile in ("zaki", "zaki@cekat", "zaki@windows"):
-            with self.subTest(profile=profile):
-                init = self.config_text(profile, "programs.zsh.initContent")
-                self.assertNotIn("function pi-cekat()", init)
-                self.assertNotIn("function pi-codex()", init)
-                self.assertNotIn("function pi-opencode()", init)
-                self.assertNotIn("function pi-openrouter()", init)
-                self.assertNotIn("CMUX_BUNDLED_CLI_PATH", init)
 
     def test_every_profile_links_the_shared_zed_settings(self) -> None:
         for profile in ("zaki", "zaki@cekat", "zaki@windows"):

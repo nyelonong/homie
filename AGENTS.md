@@ -15,7 +15,7 @@ make switch                     # PROFILE=zaki default
 # Install the GUI apps recorded in Brewfile (zaki profile only)
 make brew-bundle
 
-# Read-only check of OmniWM, skhd, Secure Input, the Caps Lock remap, seed drift, and live links
+# Read-only check of OmniWM, skhd, Secure Input, the Caps Lock remap, and live links
 make doctor
 
 # OmniWM: live settings link into apps/omniwm; the app rewrites them on quit
@@ -29,8 +29,8 @@ make test-live-config           # link targets, checkout path, first-switch adop
 make update
 
 # Repository gate
-make fmt                        # format every Nix file; validate OmniWM settings
-make check                      # formatting, shell, bootstrap, profile, OmniWM checks
+make fmt                        # format every Nix file; validate OmniWM, Zed, and Herdr settings
+make check                      # app settings, formatting, shell, bootstrap, profile, and live-link checks
 
 # Inspect outputs
 nix flake show
@@ -50,7 +50,7 @@ The configuration has four layers:
    - **`modules/live-config.nix`** owns `homie.checkout` (default `~/homie`) and `homie.liveFiles`, which link files below `$HOME` straight into the checkout with `mkOutOfStoreSymlink`. Its `adoptLiveFiles` activation removes an old plain file only when it matches the checkout and otherwise stops the switch. It also owns `homie.privateCheckout` (default `~/homie-private`) and `homie.privateFiles` for work or sensitive files kept in a private checkout managed outside this repository. That checkout is never a flake input, so this one builds without it; a plain live file whose private copy is missing is moved into the private checkout once every file has passed.
    - **`modules/base.nix`** owns shared CLI packages, `GOPATH`/`GOBIN`, session PATH, fonts, XDG enablement, and shared live config files. Add CLI tools here. Add a `homie.liveFiles` entry when adding a file under `config/`.
    - **`modules/runtimes.nix`** owns direnv, mise integration, and global runtime pins.
-   - **`modules/shell.nix`** owns shared Zsh aliases, generic Pi provider wrappers, zoxide, fzf, and Starship.
+   - **`modules/shell.nix`** owns shared Zsh aliases, zoxide, fzf, yazi, and Starship.
    - **`modules/skhd.nix`** owns skhd, `~/.skhdrc`, its launchd agent, and reload activation for Darwin profiles.
    - **`modules/ghostty.nix`** owns the Ghostty live config link for Darwin profiles.
    - **`modules/herdr.nix`** owns the Darwin-only Herdr package and its live config link (Herdr writes settings in place, so the link survives).
@@ -58,8 +58,8 @@ The configuration has four layers:
    - **`modules/zed.nix`** owns Zed's settings: a live link by default, a link into the private checkout where `homie.zed.settings = "private"`.
 
 3. **`hosts/`** contains active profile ownership:
-   - `personal.nix` owns personal-only packages and environment overrides.
-   - `cekat.nix` owns work-only packages, kubectl aliases, and Go scopes.
+   - `personal.nix` owns personal packages, the Kubernetes tools and kubectl aliases, Rex links, and environment overrides.
+   - `cekat.nix` imports `personal.nix` (so it inherits all of the above) and adds the work Go module scopes.
    - `windows.nix` owns WSL identity and home paths.
    Darwin-only behavior shared by both macOS profiles is gated by `pkgs.stdenv.hostPlatform.isDarwin`.
 
