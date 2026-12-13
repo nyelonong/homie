@@ -53,16 +53,19 @@ flowchart LR
     S["modules/shell.nix"] --> H
     K["modules/skhd.nix<br/>Darwin only"] --> H
     G["modules/ghostty.nix<br/>Darwin only"] --> H
+    D["modules/herdr.nix<br/>Darwin only"] --> H
     A["modules/omniwm.nix<br/>Darwin only"] --> H
+    Z["modules/zed.nix"] --> H
+    M["modules/macos-defaults.nix<br/>Darwin only"] --> H
     H --> F["flake.nix"]
     HOST["hosts/*.nix<br/>active profile overrides"] --> F
     F --> OUT["homeConfigurations"]
 ```
 
 `flake.nix` combines the shared module list from `home.nix` with one active host module.
-The shared skhd, Ghostty, and OmniWM modules activate only for Darwin profiles; profile-specific
-behavior stays in `hosts/`. The flake also exposes locked Home Manager and
-mise apps used by bootstrap and the Make targets.
+The shared skhd, Ghostty, Herdr, OmniWM, and macOS defaults modules activate only for Darwin
+profiles; profile-specific behavior stays in `hosts/`. The flake also exposes locked Home
+Manager and mise apps used by bootstrap and the Make targets.
 
 `config/` mirrors paths below `~/.config`. This is why `config/starship.toml` is
 flat: Starship reads `~/.config/starship.toml`, while Helix and Zed keymap read files
@@ -111,7 +114,7 @@ If OmniWM ever replaces the link with a plain file, `make omniwm-harvest` copies
 
 ### OmniWM workspaces and monitors
 
-The seed keeps workspaces 1–3 assigned to OmniWM's native `secondary` display and
+The settings keep workspaces 1–3 assigned to OmniWM's native `secondary` display and
 workspaces 4–5 assigned to `main`, preserving the laptop-only fallback. Move the
 active workspace between monitors with `cmd+alt+shift+arrow` (skhd → `omniwmctl
 workspace move-to-monitor`); placement is manual and authoritative — there is no
@@ -179,6 +182,8 @@ modules/runtimes.nix mise and direnv configuration
 modules/shell.nix    shared Zsh, aliases, and prompt configuration
 modules/skhd.nix     shared Darwin skhd configuration and launchd lifecycle
 modules/ghostty.nix  shared Darwin Ghostty live config link
+modules/herdr.nix    shared Darwin Herdr package and live config link
+modules/macos-defaults.nix  shared Darwin system defaults (dark mode, Dock, menu bar clock)
 modules/omniwm.nix   shared Darwin OmniWM live settings link
 modules/zed.nix      Zed settings: link into this repo, or into homie-private
 hosts/               active per-machine identity, packages, and overrides

@@ -1,14 +1,9 @@
-.PHONY: install switch update fmt check show clean help
-.PHONY: omniwm-deploy omniwm-harvest validate-omniwm test-omniwm test-profiles test-bootstrap
-.PHONY: test-live-config zed-deploy zed-harvest validate-zed test-zed
-
-.PHONY: validate-herdr doctor test-doctor brew-bundle
+.PHONY: switch update fmt check show clean help brew-bundle doctor
+.PHONY: validate-omniwm validate-zed validate-herdr omniwm-deploy omniwm-harvest zed-deploy zed-harvest
+.PHONY: test-omniwm test-profiles test-bootstrap test-live-config test-zed test-doctor
 
 PROFILE ?= zaki
 NIX_FILES := $(wildcard $(shell git ls-files --cached --others --exclude-standard -- '*.nix'))
-
-install: ## Apply config with the locked Home Manager
-	nix run .#home-manager -- switch --flake .#$(PROFILE)
 
 switch: ## Apply config for PROFILE (default: zaki)
 	nix run .#home-manager -- switch --flake .#$(PROFILE)
