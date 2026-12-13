@@ -80,17 +80,6 @@
     ".config/zed/keymap.json" = "config/zed/keymap.json";
   };
 
-  home.activation.seedZed = lib.hm.dag.entryAfter [ "writeBoundary" ] ''
-    live="$HOME/.config/zed/settings.json"
-    if [ -L "$live" ]; then
-      rm "$live"
-    fi
-    if [ ! -f "$live" ]; then
-      mkdir -p "$(dirname "$live")"
-      install -m 0644 "${../apps/zed/settings.json}" "$live"
-    fi
-  '';
-
   xdg.enable = true;
   fonts.fontconfig.enable = true;
   programs.home-manager.enable = true;

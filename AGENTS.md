@@ -18,11 +18,11 @@ make brew-bundle
 # Read-only check of OmniWM, skhd, Secure Input, the Caps Lock remap, seed drift, and live links
 make doctor
 
-# OmniWM: the live settings file is app-owned, not a symlink
-make omniwm-deploy              # stop app, push seed → live file, restart
-make omniwm-harvest             # pull live file → seed for review
+# OmniWM: live settings link into apps/omniwm; the app rewrites them on quit
+make omniwm-deploy              # stop app, restore repo file it overwrote, restart
+make omniwm-harvest             # fallback: copy a plain live file back into the repo
 
-# Live config links (Ghostty, Herdr, Helix, Starship, Rex, skhd, Zed keymap)
+# Live config links (Ghostty, Herdr, Helix, Starship, Rex, skhd, OmniWM, Zed)
 make test-live-config           # link targets, checkout path, first-switch adoption
 
 # Update locked inputs and apply
@@ -54,7 +54,8 @@ The configuration has four layers:
    - **`modules/skhd.nix`** owns skhd, `~/.skhdrc`, its launchd agent, and reload activation for Darwin profiles.
    - **`modules/ghostty.nix`** owns the Ghostty live config link for Darwin profiles.
    - **`modules/herdr.nix`** owns the Darwin-only Herdr package and its live config link (Herdr writes settings in place, so the link survives).
-   - **`modules/omniwm.nix`** owns the OmniWM settings seed for Darwin profiles.
+   - **`modules/omniwm.nix`** owns the OmniWM settings live link for Darwin profiles.
+   - **`modules/zed.nix`** owns Zed's settings: a live link by default, or a seed where `homie.zed.linkSettings = false` (Cekat, whose work-only `agent_servers.pi-acp` must stay out of the public repository).
 
 3. **`hosts/`** contains active profile ownership:
    - `personal.nix` owns personal-only packages and environment overrides.
@@ -62,17 +63,17 @@ The configuration has four layers:
    - `windows.nix` owns WSL identity and home paths.
    Darwin-only behavior shared by both macOS profiles is gated by `pkgs.stdenv.hostPlatform.isDarwin`.
 
-4. **Configuration sources are separated by writer ownership.** `config/` mirrors paths below `~/.config`; `.gitconfig` and `.skhdrc` mirror files directly below `$HOME`. Files in `config/` and `.skhdrc` are live links into the checkout, so app edits land in the repository without a switch. `.gitconfig` stays a read-only store file. `apps/omniwm/settings.toml` and `apps/zed/settings.json` are seeds because those apps replace their live files on save, which would break a link.
+4. **Configuration sources are separated by writer ownership.** `config/` mirrors paths below `~/.config`; `.gitconfig` and `.skhdrc` mirror files directly below `$HOME`. Files in `config/` and `.skhdrc` are live links into the checkout, so app edits land in the repository without a switch. `.gitconfig` stays a read-only store file. `apps/omniwm/settings.toml` and `apps/zed/settings.json` are live links on trial: those apps rewrite their own files, so their harvest targets stay as the fallback and `make doctor` warns if a link was replaced. Cekat keeps Zed settings as a seed.
 
 `history/hosts/` contains inactive ByteDance and Tokopedia records. They preserve former-employer history and must not be imported into `flake.nix` or presented as supported profiles.
 
 ### Things worth knowing before editing
 
 - **Three package sources coexist by design.** Nix owns CLI tools; mise owns language runtimes; Brew owns macOS GUI applications and anything not suited to Nix. Do not move language runtimes into `home.packages` or CLI tools into Brew.
-- **`config/` follows target paths.** `config/starship.toml` is intentionally flat because its target is `~/.config/starship.toml`; Helix and Zed keymap use nested target directories. App-owned settings such as OmniWM and Zed live under `apps/`.
-- **Zed's shared seed must remain strict JSON.** `make validate-zed` checks `apps/zed/settings.json`; JSON comments and trailing commas are not supported.
+- **`config/` follows target paths.** `config/starship.toml` is intentionally flat because its target is `~/.config/starship.toml`; Helix and Zed keymap use nested target directories. Settings the app rewrites itself, such as OmniWM and Zed, live under `apps/`.
+- **Zed's shared settings must remain strict JSON without `agent_servers.pi-acp`.** `make validate-zed` checks `apps/zed/settings.json`; JSON comments and trailing commas are not supported.
 - **New config needs an explicit `homie.liveFiles` mapping.** Nothing links all of `config/` at once, allowing profile-specific files. Rex is mapped per file in `hosts/personal.nix`. Keep `scripts/doctor.py`'s `LIVE_FILES` in step.
-- **Check how an app saves before linking it.** An app that writes in place keeps the link; one that writes a temporary file and renames it replaces the link with a plain file. Put such apps under `apps/<tool>/` with a seed and explicit deploy/harvest targets instead.
+- **Check how an app saves before linking it.** An app that writes in place keeps the link; one that writes a temporary file and renames it replaces the link with a plain file. Apps that rewrite their own settings go under `apps/<tool>/` with harvest as a fallback; if `make doctor` shows the link keeps breaking, turn that app back into a seed (as `modules/zed.nix` does with `linkSettings = false`).
 - **Runtime pins live in `modules/runtimes.nix`.** After changing one, run `make switch` and `mise install`. Projects may still override pins with `mise.toml` or `.tool-versions`.
 - **`NIXPKGS_ALLOW_UNFREE=1`**, `GOPATH`, `GOBIN`, and the mise shim fallback live in `modules/base.nix`. The shim path is required by non-interactive shells, editors, hooks, and launchd.
 - **Shell aliases live in `modules/shell.nix`.** They depend on their corresponding packages in `modules/base.nix`.

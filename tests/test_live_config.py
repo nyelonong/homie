@@ -7,7 +7,13 @@ from pathlib import Path
 
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
-DARWIN_ONLY = {".config/ghostty/config", ".config/herdr/config.toml", ".skhdrc"}
+DARWIN_ONLY = {
+    ".config/ghostty/config",
+    ".config/herdr/config.toml",
+    ".skhdrc",
+    ".config/omniwm/settings.toml",
+}
+ZED_SETTINGS = ".config/zed/settings.json"
 SHARED = {
     ".config/starship.toml",
     ".config/helix/config.toml",
@@ -33,9 +39,9 @@ class LiveConfigTest(unittest.TestCase):
     def test_profiles_link_the_expected_files(self) -> None:
         rex = {f".config/rex/{path.name}" for path in (REPO_ROOT / "config/rex").iterdir() if path.is_file()}
         expected = {
-            "zaki": SHARED | DARWIN_ONLY | rex,
+            "zaki": SHARED | DARWIN_ONLY | rex | {ZED_SETTINGS},
             "zaki@cekat": SHARED | DARWIN_ONLY | rex,
-            "zaki@windows": SHARED,
+            "zaki@windows": SHARED | {ZED_SETTINGS},
         }
         for profile, targets in expected.items():
             with self.subTest(profile=profile):
@@ -84,7 +90,7 @@ class AdoptionTest(unittest.TestCase):
         root = Path(directory.name)
         self.home = root / "home"
         self.checkout = root / "checkout"
-        for path in (REPO_ROOT / "config").rglob("*"):
+        for path in [*(REPO_ROOT / "config").rglob("*"), *(REPO_ROOT / "apps").rglob("*")]:
             if path.is_file():
                 copy = self.checkout / path.relative_to(REPO_ROOT)
                 copy.parent.mkdir(parents=True, exist_ok=True)

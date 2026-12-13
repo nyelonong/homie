@@ -25,8 +25,8 @@ fmt: validate-omniwm validate-zed validate-herdr ## Format all Nix files and val
 validate-omniwm:
 	python3 scripts/validate-omniwm.py
 
-validate-zed:
-	python3 -m json.tool apps/zed/settings.json >/dev/null
+validate-zed: ## The shared Zed settings must be one JSON object without the work-only agent_servers.pi-acp
+	jq -e 'type == "object" and ((.agent_servers? // {}) | (type != "object" or (has("pi-acp") | not)))' apps/zed/settings.json >/dev/null
 
 validate-herdr:
 	python3 -c 'import pathlib, tomllib; tomllib.loads(pathlib.Path("config/herdr/config.toml").read_text(encoding="utf-8"))'
@@ -49,8 +49,8 @@ test-zed: ## Test Zed seed, deployment, and harvesting behavior
 test-doctor: ## Test the stack health check against simulated system output
 	python3 -B -m unittest -v tests/test_doctor.py
 
-doctor: ## Check OmniWM, skhd, Secure Input, the Caps Lock remap, and seed drift (read-only)
-	python3 scripts/doctor.py
+doctor: ## Check OmniWM, skhd, Secure Input, the Caps Lock remap, and live links (read-only)
+	python3 scripts/doctor.py $(PROFILE)
 
 check: validate-omniwm validate-zed validate-herdr test-omniwm test-zed test-live-config test-doctor test-profiles test-bootstrap ## Run repository checks
 	nix fmt -- --check $(NIX_FILES)
@@ -63,18 +63,23 @@ show: ## Inspect the flake outputs
 clean: ## Remove the result symlink
 	rm -f result
 
-omniwm-deploy: ## Push repo OmniWM settings to the live file and restart it (overwrites GUI edits)
-	pkill -x OmniWM || true
-	@attempts=0; while pgrep -x OmniWM >/dev/null; do \
+omniwm-deploy: ## Restart OmniWM with the repository settings (OmniWM rewrites the file on quit)
+	@set -eu; \
+	tmp="$$(mktemp)"; \
+	trap 'rm -f "$$tmp"' EXIT HUP INT TERM; \
+	cp apps/omniwm/settings.toml "$$tmp"; \
+	pkill -x OmniWM || true; \
+	attempts=0; while pgrep -x OmniWM >/dev/null; do \
 		attempts=$$((attempts + 1)); \
 		if [ "$$attempts" -ge 50 ]; then echo "OmniWM did not stop" >&2; exit 1; fi; \
 		sleep 0.1; \
-	done
-	mkdir -p ~/.config/omniwm
-	install -m 0644 apps/omniwm/settings.toml ~/.config/omniwm/settings.toml
+	done; \
+	live="$$HOME/.config/omniwm/settings.toml"; \
+	mkdir -p "$$(dirname "$$live")"; \
+	if [ -L "$$live" ]; then cp "$$tmp" "$$live"; else install -m 0644 "$$tmp" "$$live"; fi; \
 	open -a OmniWM
 
-omniwm-harvest: ## Pull live OmniWM settings back into the repo for review
+omniwm-harvest: ## Copy a live OmniWM file that replaced its link back into the repo for review
 	diff -u apps/omniwm/settings.toml ~/.config/omniwm/settings.toml && echo "no changes" || cp ~/.config/omniwm/settings.toml apps/omniwm/settings.toml
 	@echo "Review the diff above (git diff), then commit what you want to keep."
 
@@ -85,6 +90,7 @@ zed-deploy: validate-zed ## Seed Zed with the shared repository settings
 	  *) echo "unsupported PROFILE=$(PROFILE)" >&2; exit 2 ;; \
 	esac; \
 	live="$$HOME/.config/zed/settings.json"; \
+	if [ -L "$$live" ]; then echo "$$live links into the checkout; nothing to deploy"; exit 0; fi; \
 	mkdir -p "$$(dirname "$$live")"; \
 	tmp="$$(mktemp "$${live}.tmp.XXXXXX")"; \
 	trap 'rm -f "$$tmp"' EXIT HUP INT TERM; \

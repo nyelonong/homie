@@ -1,4 +1,5 @@
 from pathlib import Path
+import json
 import os
 import stat
 import subprocess
@@ -11,38 +12,48 @@ SEED = REPO_ROOT / "apps/omniwm/settings.toml"
 
 
 class OmniWMDeploymentTest(unittest.TestCase):
-    def test_activation_seeds_a_writable_regular_file(self) -> None:
-        snippet = subprocess.run(
-            [
-                "nix",
-                "eval",
-                "--raw",
-                '.#homeConfigurations."zaki".config.home.activation.seedOmniWM.data',
-            ],
-            cwd=REPO_ROOT,
-            check=True,
-            capture_output=True,
-            text=True,
-        ).stdout
+    def test_live_settings_link_into_the_checkout(self) -> None:
+        files = json.loads(
+            subprocess.run(
+                ["nix", "eval", "--json", '.#homeConfigurations."zaki".config.homie.liveFiles'],
+                cwd=REPO_ROOT,
+                check=True,
+                capture_output=True,
+                text=True,
+            ).stdout
+        )
+        self.assertEqual(files[".config/omniwm/settings.toml"], "apps/omniwm/settings.toml")
 
-        for initial_state in ("missing", "symlink"):
-            with self.subTest(initial_state=initial_state), tempfile.TemporaryDirectory() as directory:
-                home = Path(directory)
-                live = home / ".config/omniwm/settings.toml"
-                if initial_state == "symlink":
-                    live.parent.mkdir(parents=True)
-                    live.symlink_to(SEED)
+    def test_deploy_through_a_link_restores_the_repository_file(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            home = root / "home"
+            checkout_file = root / "checkout/apps/omniwm/settings.toml"
+            checkout_file.parent.mkdir(parents=True)
+            checkout_file.write_text("hand edit\n")
+            live = home / ".config/omniwm/settings.toml"
+            live.parent.mkdir(parents=True)
+            live.symlink_to(checkout_file)
+            fake_bin = root / "bin"
+            fake_bin.mkdir()
+            # OmniWM writes its in-memory state on quit, through the link.
+            self.write_executable(
+                fake_bin / "pkill",
+                '#!/bin/sh\nprintf "old app state\\n" > "$HOME/.config/omniwm/settings.toml"\n',
+            )
+            self.write_executable(fake_bin / "pgrep", "#!/bin/sh\nexit 1\n")
+            self.write_executable(fake_bin / "open", "#!/bin/sh\nexit 0\n")
 
-                subprocess.run(
-                    ["bash", "-c", snippet],
-                    cwd=REPO_ROOT,
-                    env={**os.environ, "HOME": str(home)},
-                    check=True,
-                )
+            subprocess.run(
+                ["make", "omniwm-deploy"],
+                cwd=REPO_ROOT,
+                env={**os.environ, "HOME": str(home), "PATH": f"{fake_bin}:{os.environ['PATH']}"},
+                check=True,
+                capture_output=True,
+            )
 
-                self.assertFalse(live.is_symlink())
-                self.assertEqual(stat.S_IMODE(live.stat().st_mode), 0o644)
-                self.assertEqual(live.read_bytes(), SEED.read_bytes())
+            self.assertTrue(live.is_symlink())
+            self.assertEqual(checkout_file.read_bytes(), SEED.read_bytes())
 
     def test_deploy_preserves_the_seed_across_app_shutdown(self) -> None:
         with tempfile.TemporaryDirectory() as directory:

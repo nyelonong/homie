@@ -66,10 +66,11 @@ mise apps used by bootstrap and the Make targets.
 
 `config/` mirrors paths below `~/.config`. This is why `config/starship.toml` is
 flat: Starship reads `~/.config/starship.toml`, while Helix and Zed keymap read files
-inside their own directories. Files in `config/` and `.skhdrc` are **live links**: the file
-in `~` points straight at the file in `~/homie`, so an edit made in the app is already a
-change in this repository. Settings that the app rewrites by replacing the whole file
-(OmniWM, Zed settings) stay as seeds under `apps/`.
+inside their own directories. Files in `config/`, `.skhdrc`, and the app settings in `apps/`
+are **live links**: the file in `~` points straight at the file in `~/homie`, so an edit made
+in the app is already a change in this repository. `apps/` holds settings that the app
+rewrites itself (OmniWM, Zed settings); their links are a trial, with harvest kept as the
+fallback.
 
 ## Fresh machine
 
@@ -103,9 +104,10 @@ make check     # run format, shell, bootstrap, profile-boundary, and app checks
 make help      # list all targets
 ```
 
-OmniWM owns and rewrites its live settings file. `make omniwm-deploy` stops OmniWM,
-pushes the repository seed, and restarts it; `make omniwm-harvest` pulls GUI changes
-back for review before committing.
+OmniWM rewrites its settings file on quit. Its live file links into `apps/omniwm/`, so GUI
+changes land in the repository. After editing that file by hand, run `make omniwm-deploy`: it
+stops OmniWM, puts your edits back after OmniWM writes its old state on quit, and restarts it.
+If OmniWM ever replaces the link with a plain file, `make omniwm-harvest` copies it back.
 
 ### OmniWM workspaces and monitors
 
@@ -115,9 +117,11 @@ active workspace between monitors with `cmd+alt+shift+arrow` (skhd → `omniwmct
 workspace move-to-monitor`); placement is manual and authoritative — there is no
 runtime routing agent that could override it.
 
-Zed owns and rewrites its live settings file. `make switch` seeds a missing file or
-replaces the old Home Manager symlink, then preserves later edits made in Zed. Use the
-matching profile explicitly when synchronizing seeds:
+Zed's settings file links into `apps/zed/settings.json` on the personal Mac and WSL2. On the
+Cekat Mac it stays a plain copy (`homie.zed.linkSettings = false`), because its work-only
+settings must not reach this public repository; `make switch` seeds a missing file there and
+later edits stay in Zed. `make validate-zed` rejects `agent_servers.pi-acp` in the shared
+file. For a plain copy, or a link Zed replaced, use the matching profile explicitly:
 
 ```sh
 PROFILE=zaki make zed-harvest
@@ -125,12 +129,12 @@ PROFILE=zaki@cekat make zed-harvest
 PROFILE=zaki@cekat make zed-deploy
 ```
 
-Cekat's `agent_servers.pi-acp` settings stay in the work-only overlay and are rejected
-from non-Cekat harvests.
+Harvest rejects `agent_servers.pi-acp` for every profile.
 
 ### Live config links
 
-Ghostty, Herdr, Helix, Starship, Rex, skhd, and the Zed keymap read files that link into
+Ghostty, Herdr, Helix, Starship, Rex, skhd, OmniWM, and Zed (keymap, and settings outside
+Cekat) read files that link into
 `~/homie`. Edit them from the app or from `~` and the change shows up in `git diff`; no
 `make switch` or harvest is needed. Reload the app as usual (Ghostty: `Cmd+Shift+,`).
 
@@ -151,13 +155,14 @@ modules/runtimes.nix mise and direnv configuration
 modules/shell.nix    shared Zsh, aliases, and prompt configuration
 modules/skhd.nix     shared Darwin skhd configuration and launchd lifecycle
 modules/ghostty.nix  shared Darwin Ghostty live config link
-modules/omniwm.nix   shared Darwin OmniWM seed and display routing
+modules/omniwm.nix   shared Darwin OmniWM live settings link
+modules/zed.nix      Zed settings: live link, or a seed where linkSettings is off
 hosts/               active per-machine identity, packages, and overrides
 history/hosts/       inactive former-employer configuration records
 config/              mirrors ~/.config as live links (starship, helix, Zed keymap,
                      Ghostty, Herdr, Rex)
-apps/omniwm/         seed for app-owned writable settings
-apps/zed/            seeds for app-owned writable settings and the Cekat overlay
+apps/omniwm/         OmniWM settings (live link, app rewrites it)
+apps/zed/            Zed settings (live link, seed on Cekat)
 scripts/, tests/     validation and behavior regressions
 .gitconfig           → ~/.gitconfig
 .skhdrc              → ~/.skhdrc (live link) for both Darwin profiles
@@ -168,8 +173,8 @@ bootstrap.sh         validated fresh-machine and rerun setup
 
 - **Live config can be edited anywhere.** Files in `config/` and `.skhdrc` link into this
   checkout, so editing them in the app or in `~` edits the repository. `.gitconfig` is still a
-  read-only store link and changes on `make switch`. App-owned settings in `apps/` are edited
-  live and synchronized through their deploy and harvest targets. `~/.zshrc.local` is the ignored
+  read-only store link and changes on `make switch`. Settings in `apps/` link too; their
+  harvest targets are the fallback if an app replaces a link with a plain file. `~/.zshrc.local` is the ignored
   escape hatch for unshared machine-specific shell additions.
 - **New CLI tools go in `modules/base.nix`, not Brew.** Language runtimes are the exception:
   mise owns their pins in `modules/runtimes.nix`, preserving per-project overrides through
@@ -178,6 +183,5 @@ bootstrap.sh         validated fresh-machine and rerun setup
   corresponding `homie.liveFiles` entry in `modules/base.nix` for each new managed file.
 - **Brew owns macOS GUI applications and anything not suited to Nix.** Nix may still own
   their service or deployment configuration.
-- **Apps that replace their settings file live in `apps/`, not `config/`.** A link would
-  break when the app saves, so the repository copy is a seed managed through explicit
-  deploy and harvest commands.
+- **Apps that rewrite their own settings live in `apps/`, not `config/`.** They keep deploy and
+  harvest targets in case saving replaces the link.

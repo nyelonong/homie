@@ -35,8 +35,8 @@ class ZedDeploymentTest(unittest.TestCase):
             check=True,
         )
 
-    def test_shared_activation_seeds_a_writable_regular_file(self) -> None:
-        snippet = self.activation("zaki", "seedZed")
+    def test_unlinked_activation_seeds_a_writable_regular_file(self) -> None:
+        snippet = self.activation("zaki@cekat", "seedZed")
 
         for initial_state in ("missing", "symlink"):
             with self.subTest(initial_state=initial_state), tempfile.TemporaryDirectory() as directory:
@@ -53,7 +53,7 @@ class ZedDeploymentTest(unittest.TestCase):
                 self.assertEqual(json.loads(live.read_text()), json.loads(SHARED_SEED.read_text()))
 
     def test_activation_preserves_existing_app_settings(self) -> None:
-        snippet = self.activation("zaki", "seedZed")
+        snippet = self.activation("zaki@cekat", "seedZed")
 
         with tempfile.TemporaryDirectory() as directory:
             home = Path(directory)
@@ -77,6 +77,22 @@ class ZedDeploymentTest(unittest.TestCase):
             self.assertEqual(json.loads(live.read_text()), json.loads(SHARED_SEED.read_text()))
             self.assertFalse(live.is_symlink())
             self.assertEqual(stat.S_IMODE(live.stat().st_mode), 0o644)
+
+    def test_deploy_leaves_a_linked_file_alone(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            home = root / "home"
+            target = root / "settings.json"
+            target.write_text('{"ui_font_size": 18}\n')
+            live = home / ".config/zed/settings.json"
+            live.parent.mkdir(parents=True)
+            live.symlink_to(target)
+
+            result = self.run_make("zed-deploy", home, "zaki")
+
+            self.assertIn("nothing to deploy", result.stdout)
+            self.assertTrue(live.is_symlink())
+            self.assertEqual(target.read_text(), '{"ui_font_size": 18}\n')
 
     def test_deploy_uses_the_shared_seed_for_every_profile(self) -> None:
         for profile in ("zaki", "zaki@cekat", "zaki@windows"):
