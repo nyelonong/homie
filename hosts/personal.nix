@@ -25,7 +25,6 @@
   home.packages = with pkgs; [
     # LLM
     apfel-llm
-    hunk
     llmfit
 
     # Networking
@@ -42,18 +41,14 @@
     })
 
     # Secrets
-    doppler
     infisical
 
     # macOS and PHP
     duti
     phpPackages.composer
 
-    # Kubernetes and databases
-    opentofu
+    # Kubernetes and MongoDB
     kubectl
-    kubernetes-helm
-    k9s
     mongosh
   ];
 
@@ -67,5 +62,9 @@
     "GEMINI_CLI_HOME" = "${config.home.homeDirectory}/.gemini";
     "CINETIC_PYTHON" = "${config.home.homeDirectory}/.venvs/cinetic/bin/python";
     "EARSHOT_PYTHON" = "${config.home.homeDirectory}/.local/share/earshot/.venv/bin/python";
+
+    # Cekat's Go modules are private: skip the proxy and checksum db for that org.
+    GOPRIVATE = "github.com/cekataiofficial/*";
+    GONOSUMDB = "github.com/cekataiofficial/*";
   };
 }

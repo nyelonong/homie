@@ -36,8 +36,7 @@ materializes the selected Home Manager profile.
 
 | Profile        | Machine      | System         |
 | -------------- | ------------ | -------------- |
-| `zaki`         | personal mac | aarch64-darwin |
-| `zaki@cekat`   | work mac     | aarch64-darwin |
+| `zaki`         | personal mac (also for work) | aarch64-darwin |
 | `zaki@windows` | WSL2         | x86_64-linux   |
 
 Former ByteDance and Tokopedia configuration fragments remain publicly available under
@@ -120,13 +119,11 @@ active workspace between monitors with `cmd+alt+shift+arrow` (skhd → `omniwmct
 workspace move-to-monitor`); placement is manual and authoritative — there is no
 runtime routing agent that could override it.
 
-Zed's settings file links into `apps/zed/settings.json` on every profile, the Cekat Mac
-included. `make validate-zed` and `make zed-harvest` reject `agent_servers.pi-acp`, so work
-agent settings never enter the shared file. Before the first switch on the Cekat Mac, move
-the existing settings aside (`mv ~/.config/zed/settings.json
-~/.config/zed/settings.json.cekat-backup`); a switch never overwrites a plain file that
-differs from the repo, it stops and says so. If Zed replaces the link with a plain file,
-harvest it back with `PROFILE=<profile> make zed-harvest`.
+Zed's settings file links into `apps/zed/settings.json` on every profile. `make validate-zed`
+and `make zed-harvest` reject `agent_servers.pi-acp`, so work agent settings never enter the
+shared file. A switch never overwrites a plain file that differs from the repo; it stops and
+says so. If Zed replaces the link with a plain file, harvest it back with
+`PROFILE=<profile> make zed-harvest`.
 
 ### Live config links
 
@@ -176,7 +173,7 @@ apps/omniwm/         OmniWM settings (live link, app rewrites it)
 apps/zed/            Zed settings (live link on every profile)
 scripts/, tests/     validation and behavior regressions
 .gitconfig           → ~/.gitconfig
-.skhdrc              → ~/.skhdrc (live link) for both Darwin profiles
+.skhdrc              → ~/.skhdrc (live link) on the Mac
 bootstrap.sh         validated fresh-machine and rerun setup
 ```
 

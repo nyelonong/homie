@@ -40,7 +40,6 @@ class LiveConfigTest(unittest.TestCase):
         rex = {f".config/rex/{path.name}" for path in (REPO_ROOT / "config/rex").iterdir() if path.is_file()}
         expected = {
             "zaki": SHARED | DARWIN_ONLY | rex | {ZED_SETTINGS},
-            "zaki@cekat": SHARED | DARWIN_ONLY | rex | {ZED_SETTINGS},
             "zaki@windows": SHARED | {ZED_SETTINGS},
         }
         for profile, targets in expected.items():
@@ -48,7 +47,7 @@ class LiveConfigTest(unittest.TestCase):
                 self.assertEqual(set(self.live_files(profile)), targets)
 
     def test_every_linked_file_exists_in_the_repository(self) -> None:
-        for profile in ("zaki", "zaki@cekat", "zaki@windows"):
+        for profile in ("zaki", "zaki@windows"):
             for target, source in self.live_files(profile).items():
                 with self.subTest(profile=profile, target=target):
                     self.assertTrue((REPO_ROOT / source).is_file(), source)
@@ -60,13 +59,13 @@ class LiveConfigTest(unittest.TestCase):
                 self.assertEqual(checkout, f"{home}/homie")
 
     def test_no_profile_links_private_files_today(self) -> None:
-        for profile in ("zaki", "zaki@cekat", "zaki@windows"):
+        for profile in ("zaki", "zaki@windows"):
             with self.subTest(profile=profile):
                 private = json.loads(nix_eval(f'"{profile}".config.homie.privateFiles', "--json"))
                 self.assertEqual(private, {})
 
     def test_private_checkout_defaults_to_homie_private_in_home(self) -> None:
-        checkout = nix_eval('"zaki@cekat".config.homie.privateCheckout', "--raw")
+        checkout = nix_eval('"zaki".config.homie.privateCheckout', "--raw")
         self.assertEqual(checkout, "/Users/zaki/homie-private")
 
     def test_public_repository_holds_no_private_file(self) -> None:

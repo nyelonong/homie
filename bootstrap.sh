@@ -43,7 +43,7 @@ if [ -z "${PROFILE:-}" ]; then
   fi
 fi
 case "$os:$PROFILE" in
-  Darwin:zaki | Darwin:zaki@cekat | Linux:zaki@windows) ;;
+  Darwin:zaki | Linux:zaki@windows) ;;
   *) die "profile $PROFILE is not supported on $os" ;;
 esac
 

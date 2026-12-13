@@ -81,7 +81,7 @@ omniwm-harvest: ## Copy a live OmniWM file that replaced its link back into the 
 zed-deploy: validate-zed ## Seed Zed with the shared repository settings
 	@set -eu; \
 	case "$(PROFILE)" in \
-	  zaki|zaki@cekat|zaki@windows) seed=apps/zed/settings.json ;; \
+	  zaki|zaki@windows) seed=apps/zed/settings.json ;; \
 	  *) echo "unsupported PROFILE=$(PROFILE)" >&2; exit 2 ;; \
 	esac; \
 	live="$$HOME/.config/zed/settings.json"; \
@@ -99,7 +99,7 @@ zed-harvest: validate-zed ## Pull live Zed settings back into the shared reposit
 	live="$$HOME/.config/zed/settings.json"; \
 	if [ ! -f "$$live" ]; then echo "missing Zed settings: $$live" >&2; exit 1; fi; \
 	case "$(PROFILE)" in \
-	  zaki|zaki@cekat|zaki@windows) ;; \
+	  zaki|zaki@windows) ;; \
 	  *) echo "unsupported PROFILE=$(PROFILE)" >&2; exit 2 ;; \
 	esac; \
 	tmp="$$(mktemp apps/zed/settings.json.tmp.XXXXXX)"; \
