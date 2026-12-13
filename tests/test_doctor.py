@@ -2,6 +2,7 @@ from pathlib import Path
 import sys
 import tempfile
 import unittest
+from unittest import mock
 
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
@@ -79,29 +80,41 @@ class DoctorTest(unittest.TestCase):
                 self.replace_link_with_file(target)
                 self.assertEqual(self.diagnose()["live-links"], "warn")
 
-    def link_cekat_zed_privately(self) -> Path:
-        private_file = self.private / "zed/settings.json"
+    def test_cekat_leaves_zed_settings_alone(self) -> None:
+        self.replace_link_with_file(".config/zed/settings.json")
+        self.assertEqual(self.diagnose("zaki@cekat")["live-links"], "ok")
+        self.assertNotIn("private-links", self.diagnose("zaki@cekat"))
+        self.assertEqual(self.diagnose("zaki")["live-links"], "warn")
+
+    def use_private_file(self) -> Path:
+        files = {"zaki": [(".config/example/private.toml", "example/private.toml")]}
+        patcher = mock.patch.object(doctor, "PRIVATE_FILES", files)
+        patcher.start()
+        self.addCleanup(patcher.stop)
+        private_file = self.private / "example/private.toml"
         private_file.parent.mkdir(parents=True)
-        private_file.write_text('{"agent_servers": {}}\n')
-        live = self.home / ".config/zed/settings.json"
-        live.unlink()
+        private_file.write_text("work = true\n")
+        live = self.home / ".config/example/private.toml"
+        live.parent.mkdir(parents=True)
         live.symlink_to(private_file)
         return live
 
-    def test_cekat_zed_settings_link_into_homie_private(self) -> None:
-        self.link_cekat_zed_privately()
-        statuses = self.diagnose("zaki@cekat")
-        self.assertEqual((statuses["live-links"], statuses["private-links"]), ("ok", "ok"))
-        self.assertEqual(self.diagnose("zaki")["live-links"], "warn")
-        self.assertNotIn("private-links", self.diagnose("zaki"))
+    def test_private_files_link_into_the_private_checkout(self) -> None:
+        self.use_private_file()
+        self.assertEqual(self.diagnose()["private-links"], "ok")
+        self.assertNotIn("private-links", self.diagnose("zaki@windows"))
 
-    def test_cekat_zed_settings_replaced_by_the_app_warn(self) -> None:
-        self.link_cekat_zed_privately()
-        self.replace_link_with_file(".config/zed/settings.json")
-        self.assertEqual(self.diagnose("zaki@cekat")["private-links"], "warn")
+    def test_private_file_replaced_by_the_app_warns(self) -> None:
+        self.use_private_file()
+        self.replace_link_with_file(".config/example/private.toml")
+        self.assertEqual(self.diagnose()["private-links"], "warn")
 
-    def test_missing_homie_private_warns_on_cekat(self) -> None:
-        self.assertEqual(self.diagnose("zaki@cekat")["private-links"], "warn")
+    def test_missing_private_checkout_warns(self) -> None:
+        self.use_private_file().unlink()
+        for path in sorted(self.private.rglob("*"), reverse=True):
+            path.unlink() if path.is_file() else path.rmdir()
+        self.private.rmdir()
+        self.assertEqual(self.diagnose()["private-links"], "warn")
 
     def test_live_file_replaced_by_an_app_warns(self) -> None:
         live = self.home / ".config/ghostty/config"

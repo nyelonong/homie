@@ -55,7 +55,7 @@ The configuration has four layers:
    - **`modules/ghostty.nix`** owns the Ghostty live config link for Darwin profiles.
    - **`modules/herdr.nix`** owns the Darwin-only Herdr package and its live config link (Herdr writes settings in place, so the link survives).
    - **`modules/omniwm.nix`** owns the OmniWM settings live link for Darwin profiles.
-   - **`modules/zed.nix`** owns Zed's settings: a live link by default, or a link into the private checkout where `homie.zed.settings = "private"` (Cekat, whose work-only `agent_servers.pi-acp` must stay out of the public repository).
+   - **`modules/zed.nix`** owns Zed's settings: a live link by default, a link into the private checkout where `homie.zed.settings = "private"`, or nothing where it is `"none"` (Cekat, where Zed is only used now and then).
 
 3. **`hosts/`** contains active profile ownership:
    - `personal.nix` owns personal-only packages and environment overrides.
@@ -63,7 +63,7 @@ The configuration has four layers:
    - `windows.nix` owns WSL identity and home paths.
    Darwin-only behavior shared by both macOS profiles is gated by `pkgs.stdenv.hostPlatform.isDarwin`.
 
-4. **Configuration sources are separated by writer ownership.** `config/` mirrors paths below `~/.config`; `.gitconfig` and `.skhdrc` mirror files directly below `$HOME`. Files in `config/` and `.skhdrc` are live links into the checkout, so app edits land in the repository without a switch. `.gitconfig` stays a read-only store file. `apps/omniwm/settings.toml` and `apps/zed/settings.json` are live links on trial: those apps rewrite their own files, so their harvest targets stay as the fallback and `make doctor` warns if a link was replaced. Cekat keeps Zed settings as a seed.
+4. **Configuration sources are separated by writer ownership.** `config/` mirrors paths below `~/.config`; `.gitconfig` and `.skhdrc` mirror files directly below `$HOME`. Files in `config/` and `.skhdrc` are live links into the checkout, so app edits land in the repository without a switch. `.gitconfig` stays a read-only store file. `apps/omniwm/settings.toml` and `apps/zed/settings.json` are live links on trial: those apps rewrite their own files, so their harvest targets stay as the fallback and `make doctor` warns if a link was replaced. Cekat leaves Zed settings unmanaged.
 
 `history/hosts/` contains inactive ByteDance and Tokopedia records. They preserve former-employer history and must not be imported into `flake.nix` or presented as supported profiles.
 

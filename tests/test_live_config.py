@@ -59,15 +59,11 @@ class LiveConfigTest(unittest.TestCase):
                 checkout = nix_eval(f'"{profile}".config.homie.checkout', "--raw")
                 self.assertEqual(checkout, f"{home}/homie")
 
-    def test_only_cekat_has_private_files(self) -> None:
-        for profile, expected in (
-            ("zaki", {}),
-            ("zaki@windows", {}),
-            ("zaki@cekat", {ZED_SETTINGS: "zed/settings.json"}),
-        ):
+    def test_no_profile_links_private_files_today(self) -> None:
+        for profile in ("zaki", "zaki@cekat", "zaki@windows"):
             with self.subTest(profile=profile):
                 private = json.loads(nix_eval(f'"{profile}".config.homie.privateFiles', "--json"))
-                self.assertEqual(private, expected)
+                self.assertEqual(private, {})
 
     def test_private_checkout_defaults_to_homie_private_in_home(self) -> None:
         checkout = nix_eval('"zaki@cekat".config.homie.privateCheckout', "--raw")
@@ -164,11 +160,27 @@ class AdoptionTest(unittest.TestCase):
 
 
 class PrivateAdoptionTest(unittest.TestCase):
-    """Cekat's Zed settings link into the private checkout instead of this repository."""
+    """A profile with homie.zed.settings = "private" links Zed into the private checkout."""
 
     @classmethod
     def setUpClass(cls) -> None:
-        cls.snippet = nix_eval('"zaki@cekat".config.home.activation.adoptLiveFiles.data', "--raw")
+        cls.snippet = subprocess.run(
+            [
+                "nix",
+                "eval",
+                "--impure",
+                "--raw",
+                "--expr",
+                "let flake = builtins.getFlake (toString ./.); "
+                'home = flake.homeConfigurations."zaki".extendModules '
+                '{ modules = [ { homie.zed.settings = "private"; } ]; }; '
+                "in home.config.home.activation.adoptLiveFiles.data",
+            ],
+            cwd=REPO_ROOT,
+            check=True,
+            capture_output=True,
+            text=True,
+        ).stdout
 
     def setUp(self) -> None:
         directory = tempfile.TemporaryDirectory()

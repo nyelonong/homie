@@ -118,23 +118,16 @@ workspace move-to-monitor`); placement is manual and authoritative — there is 
 runtime routing agent that could override it.
 
 Zed's settings file links into `apps/zed/settings.json` on the personal Mac and WSL2. On the
-Cekat Mac it links into the private checkout instead (`~/homie-private/zed/settings.json`,
-`homie.zed.settings = "private"`), because its work-only settings must not reach this public
-repository. `make validate-zed` rejects `agent_servers.pi-acp` in the shared file. If Zed
-replaces the link with a plain file, harvest it back:
-
-```sh
-PROFILE=zaki make zed-harvest                          # personal Mac and WSL2
-cp ~/.config/zed/settings.json ~/homie-private/zed/    # Cekat Mac
-```
-
-Harvest rejects `agent_servers.pi-acp` for every profile, and `zed-harvest` and `zed-deploy`
-refuse the Cekat profile so its settings never touch the shared file.
+Cekat Mac homie leaves it alone (`homie.zed.settings = "none"`), since Zed is only used there
+now and then. `make validate-zed` rejects `agent_servers.pi-acp` in the shared file. If Zed
+replaces the link with a plain file, harvest it back with `PROFILE=zaki make zed-harvest`.
+Harvest rejects `agent_servers.pi-acp`, and `zed-harvest` and `zed-deploy` refuse the Cekat
+profile.
 
 ### Live config links
 
 Ghostty, Herdr, Helix, Starship, Rex, skhd, OmniWM, and Zed read files that link into
-`~/homie` (Cekat's Zed settings link into `~/homie-private`). Edit them from the app or from `~` and the change shows up in `git diff`; no
+`~/homie`. Edit them from the app or from `~` and the change shows up in `git diff`; no
 `make switch` or harvest is needed. Reload the app as usual (Ghostty: `Cmd+Shift+,`).
 
 `homie.checkout` (default `~/homie`) sets where the links point. On the first switch after
@@ -149,14 +142,12 @@ Work-only or sensitive files live in a private checkout at `~/homie-private`
 (`homie.privateCheckout`), managed separately outside this repository and listed per host in
 `homie.privateFiles`. It is not a flake input:
 this repository only names paths in it, so it still evaluates and builds in CI and for anyone
-without access, and the private files stay live links like the public ones. Today it holds
-one file, `zed/settings.json` (the Cekat Mac's Zed settings). On the Cekat Mac, put the
-private checkout in place before `PROFILE=zaki@cekat make switch`.
-
-If the private file does not exist yet, the switch moves the current plain
-`~/.config/zed/settings.json` into `~/homie-private/zed/` and links it; commit it there. A
-missing `~/homie-private` stops the switch with a message, and `make doctor` checks these
-links as `private-links`.
+without access, and the private files stay live links like the public ones. No profile
+links a private file today, so the checkout is optional. Once a host lists one, put the
+private checkout in place before switching. If a private file does not exist there yet, the
+switch moves the current plain file into the checkout and links it; commit it there. A
+missing `~/homie-private` then stops the switch with a message, and `make doctor` checks
+these links as `private-links`.
 
 ## Layout
 
@@ -170,13 +161,13 @@ modules/shell.nix    shared Zsh, aliases, and prompt configuration
 modules/skhd.nix     shared Darwin skhd configuration and launchd lifecycle
 modules/ghostty.nix  shared Darwin Ghostty live config link
 modules/omniwm.nix   shared Darwin OmniWM live settings link
-modules/zed.nix      Zed settings: link into this repo, or into the private checkout
+modules/zed.nix      Zed settings: link into this repo, the private checkout, or none
 hosts/               active per-machine identity, packages, and overrides
 history/hosts/       inactive former-employer configuration records
 config/              mirrors ~/.config as live links (starship, helix, Zed keymap,
                      Ghostty, Herdr, Rex)
 apps/omniwm/         OmniWM settings (live link, app rewrites it)
-apps/zed/            Zed settings (live link; Cekat links into the private checkout)
+apps/zed/            Zed settings (live link; left alone on Cekat)
 scripts/, tests/     validation and behavior regressions
 .gitconfig           → ~/.gitconfig
 .skhdrc              → ~/.skhdrc (live link) for both Darwin profiles

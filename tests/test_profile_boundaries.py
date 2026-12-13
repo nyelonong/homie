@@ -139,17 +139,14 @@ class ProfileBoundaryTest(unittest.TestCase):
                 self.assertNotIn("function pi-openrouter()", init)
                 self.assertNotIn("CMUX_BUNDLED_CLI_PATH", init)
 
-    def test_only_cekat_links_zed_settings_privately(self) -> None:
-        for profile, private in (("zaki", False), ("zaki@windows", False), ("zaki@cekat", True)):
+    def test_cekat_leaves_zed_settings_alone(self) -> None:
+        for profile, managed in (("zaki", True), ("zaki@windows", True), ("zaki@cekat", False)):
             with self.subTest(profile=profile):
-                self.assertTrue(self.config_has(profile, "home.file", ".config/zed/settings.json"))
                 self.assertEqual(
-                    self.config_has(profile, "homie.privateFiles", ".config/zed/settings.json"),
-                    private,
+                    self.config_has(profile, "home.file", ".config/zed/settings.json"), managed
                 )
-                self.assertEqual(
-                    self.config_has(profile, "homie.liveFiles", ".config/zed/settings.json"),
-                    not private,
+                self.assertFalse(
+                    self.config_has(profile, "homie.privateFiles", ".config/zed/settings.json")
                 )
                 self.assertFalse(self.config_has(profile, "home.activation", "seedZed"))
 

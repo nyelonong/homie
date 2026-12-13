@@ -2,8 +2,8 @@
 {
   imports = [ ./personal.nix ];
 
-  # Work Zed settings hold agent_servers.pi-acp, so they live in the private config checkout.
-  homie.zed.settings = "private";
+  # Zed is only used for quick reads and edits here, so homie leaves its settings alone.
+  homie.zed.settings = "none";
 
   home.sessionVariables = {
     # go modules from the org are private: skip the proxy and checksum db

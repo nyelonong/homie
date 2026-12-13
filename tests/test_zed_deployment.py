@@ -185,7 +185,7 @@ class ZedDeploymentTest(unittest.TestCase):
                 settings,
             )
 
-    def test_cekat_settings_never_touch_the_public_seed(self) -> None:
+    def test_cekat_zed_settings_are_left_alone(self) -> None:
         for target in ("zed-harvest", "zed-deploy"):
             with self.subTest(target=target), tempfile.TemporaryDirectory() as directory:
                 root = Path(directory)
@@ -200,7 +200,7 @@ class ZedDeploymentTest(unittest.TestCase):
                 result = self.run_make(target, home, "zaki@cekat", checkout, check=False)
 
                 self.assertNotEqual(result.returncode, 0)
-                self.assertIn("private checkout", result.stderr)
+                self.assertIn("not managed on the Cekat Mac", result.stderr)
                 self.assertEqual((checkout / "apps/zed/settings.json").read_bytes(), before)
                 self.assertEqual(live.read_text(), '{"ui_font_size": 18}\n')
 

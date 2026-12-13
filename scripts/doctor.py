@@ -25,9 +25,10 @@ LIVE_FILES = (
     (".config/omniwm/settings.toml", "apps/omniwm/settings.toml"),
 )
 ZED_SETTINGS = (".config/zed/settings.json", "apps/zed/settings.json")
-# Profiles whose Zed settings link into the private checkout (homie.zed.settings = "private").
-PRIVATE_ZED_PROFILES = {"zaki@cekat"}
-PRIVATE_ZED_SETTINGS = (".config/zed/settings.json", "zed/settings.json")
+# Profiles whose Zed settings homie does not link (homie.zed.settings = "none").
+UNMANAGED_ZED_PROFILES = {"zaki@cekat"}
+# Files each profile links into the private checkout (homie.privateFiles); none today.
+PRIVATE_FILES: dict[str, list[tuple[str, str]]] = {}
 
 
 def run(*command: str) -> str:
@@ -59,12 +60,12 @@ def wants_caps_lock_hyper(settings_text: str) -> bool:
 
 def live_files(repo: Path, profile: str = "zaki") -> list[tuple[str, str]]:
     rex = sorted(path.name for path in (repo / "config/rex").glob("*") if path.is_file())
-    zed = [] if profile in PRIVATE_ZED_PROFILES else [ZED_SETTINGS]
+    zed = [] if profile in UNMANAGED_ZED_PROFILES else [ZED_SETTINGS]
     return [*LIVE_FILES, *zed, *((f".config/rex/{name}", f"config/rex/{name}") for name in rex)]
 
 
 def private_files(profile: str = "zaki") -> list[tuple[str, str]]:
-    return [PRIVATE_ZED_SETTINGS] if profile in PRIVATE_ZED_PROFILES else []
+    return PRIVATE_FILES.get(profile, [])
 
 
 def linked_into(live: Path, source: Path) -> bool:
