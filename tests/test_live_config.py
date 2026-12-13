@@ -40,7 +40,7 @@ class LiveConfigTest(unittest.TestCase):
         rex = {f".config/rex/{path.name}" for path in (REPO_ROOT / "config/rex").iterdir() if path.is_file()}
         expected = {
             "zaki": SHARED | DARWIN_ONLY | rex | {ZED_SETTINGS},
-            "zaki@cekat": SHARED | DARWIN_ONLY | rex,
+            "zaki@cekat": SHARED | DARWIN_ONLY | rex | {ZED_SETTINGS},
             "zaki@windows": SHARED | {ZED_SETTINGS},
         }
         for profile, targets in expected.items():
@@ -59,22 +59,18 @@ class LiveConfigTest(unittest.TestCase):
                 checkout = nix_eval(f'"{profile}".config.homie.checkout', "--raw")
                 self.assertEqual(checkout, f"{home}/homie")
 
-    def test_only_cekat_has_private_files(self) -> None:
-        for profile, expected in (
-            ("zaki", {}),
-            ("zaki@windows", {}),
-            ("zaki@cekat", {ZED_SETTINGS: "zed/settings.json"}),
-        ):
+    def test_no_profile_links_private_files_today(self) -> None:
+        for profile in ("zaki", "zaki@cekat", "zaki@windows"):
             with self.subTest(profile=profile):
                 private = json.loads(nix_eval(f'"{profile}".config.homie.privateFiles', "--json"))
-                self.assertEqual(private, expected)
+                self.assertEqual(private, {})
 
     def test_private_checkout_defaults_to_homie_private_in_home(self) -> None:
         checkout = nix_eval('"zaki@cekat".config.homie.privateCheckout', "--raw")
         self.assertEqual(checkout, "/Users/zaki/homie-private")
 
     def test_public_repository_holds_no_private_file(self) -> None:
-        # The private files live only in homie-private; this repository just names the path.
+        # The private files live only in the private checkout; this repository just names the path.
         self.assertFalse((REPO_ROOT / "zed/settings.json").exists())
 
     def test_link_points_outside_the_store(self) -> None:
@@ -145,6 +141,7 @@ class AdoptionTest(unittest.TestCase):
 
         self.assertNotEqual(result.returncode, 0)
         self.assertIn(str(self.live), result.stderr)
+        self.assertIn(".homie-backup", result.stderr)
         self.assertEqual(self.live.read_text(), "font-size = 42\n")
 
     def test_existing_links_are_left_alone(self) -> None:
@@ -164,11 +161,27 @@ class AdoptionTest(unittest.TestCase):
 
 
 class PrivateAdoptionTest(unittest.TestCase):
-    """Cekat's Zed settings link into homie-private instead of this repository."""
+    """A profile with homie.zed.settings = "private" links Zed into the private checkout."""
 
     @classmethod
     def setUpClass(cls) -> None:
-        cls.snippet = nix_eval('"zaki@cekat".config.home.activation.adoptLiveFiles.data', "--raw")
+        cls.snippet = subprocess.run(
+            [
+                "nix",
+                "eval",
+                "--impure",
+                "--raw",
+                "--expr",
+                "let flake = builtins.getFlake (toString ./.); "
+                'home = flake.homeConfigurations."zaki".extendModules '
+                '{ modules = [ { homie.zed.settings = "private"; } ]; }; '
+                "in home.config.home.activation.adoptLiveFiles.data",
+            ],
+            cwd=REPO_ROOT,
+            check=True,
+            capture_output=True,
+            text=True,
+        ).stdout
 
     def setUp(self) -> None:
         directory = tempfile.TemporaryDirectory()
@@ -206,7 +219,7 @@ class PrivateAdoptionTest(unittest.TestCase):
         result = self.adopt()
 
         self.assertNotEqual(result.returncode, 0)
-        self.assertIn("clone homie-private", result.stderr)
+        self.assertIn("put the private config checkout there", result.stderr)
         self.assertEqual(self.live.read_text(), '{"work": true}\n')
 
     def test_existing_work_settings_move_into_the_private_checkout(self) -> None:
@@ -234,7 +247,7 @@ class PrivateAdoptionTest(unittest.TestCase):
         result = self.adopt()
 
         self.assertNotEqual(result.returncode, 0)
-        self.assertIn("add it to homie-private", result.stderr)
+        self.assertIn("add it to the private config checkout", result.stderr)
 
     def test_differing_live_settings_stop_the_switch(self) -> None:
         self.private_file.parent.mkdir(parents=True)

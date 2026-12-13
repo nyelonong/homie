@@ -117,17 +117,14 @@ class ProfileBoundaryTest(unittest.TestCase):
                 self.config_has("zaki@windows", "home.file", ".config/omniwm/settings.toml")
             )
 
-    def test_only_cekat_links_zed_settings_privately(self) -> None:
-        for profile, private in (("zaki", False), ("zaki@windows", False), ("zaki@cekat", True)):
+    def test_every_profile_links_the_shared_zed_settings(self) -> None:
+        for profile in ("zaki", "zaki@cekat", "zaki@windows"):
             with self.subTest(profile=profile):
-                self.assertTrue(self.config_has(profile, "home.file", ".config/zed/settings.json"))
-                self.assertEqual(
-                    self.config_has(profile, "homie.privateFiles", ".config/zed/settings.json"),
-                    private,
+                self.assertTrue(
+                    self.config_has(profile, "homie.liveFiles", ".config/zed/settings.json")
                 )
-                self.assertEqual(
-                    self.config_has(profile, "homie.liveFiles", ".config/zed/settings.json"),
-                    not private,
+                self.assertFalse(
+                    self.config_has(profile, "homie.privateFiles", ".config/zed/settings.json")
                 )
                 self.assertFalse(self.config_has(profile, "home.activation", "seedZed"))
 
