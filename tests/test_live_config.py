@@ -74,7 +74,7 @@ class LiveConfigTest(unittest.TestCase):
         self.assertEqual(checkout, "/Users/zaki/homie-private")
 
     def test_public_repository_holds_no_private_file(self) -> None:
-        # The private files live only in homie-private; this repository just names the path.
+        # The private files live only in the private checkout; this repository just names the path.
         self.assertFalse((REPO_ROOT / "zed/settings.json").exists())
 
     def test_link_points_outside_the_store(self) -> None:
@@ -164,7 +164,7 @@ class AdoptionTest(unittest.TestCase):
 
 
 class PrivateAdoptionTest(unittest.TestCase):
-    """Cekat's Zed settings link into homie-private instead of this repository."""
+    """Cekat's Zed settings link into the private checkout instead of this repository."""
 
     @classmethod
     def setUpClass(cls) -> None:
@@ -206,7 +206,7 @@ class PrivateAdoptionTest(unittest.TestCase):
         result = self.adopt()
 
         self.assertNotEqual(result.returncode, 0)
-        self.assertIn("clone homie-private", result.stderr)
+        self.assertIn("put the private config checkout there", result.stderr)
         self.assertEqual(self.live.read_text(), '{"work": true}\n')
 
     def test_existing_work_settings_move_into_the_private_checkout(self) -> None:
@@ -234,7 +234,7 @@ class PrivateAdoptionTest(unittest.TestCase):
         result = self.adopt()
 
         self.assertNotEqual(result.returncode, 0)
-        self.assertIn("add it to homie-private", result.stderr)
+        self.assertIn("add it to the private config checkout", result.stderr)
 
     def test_differing_live_settings_stop_the_switch(self) -> None:
         self.private_file.parent.mkdir(parents=True)

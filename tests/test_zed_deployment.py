@@ -200,7 +200,7 @@ class ZedDeploymentTest(unittest.TestCase):
                 result = self.run_make(target, home, "zaki@cekat", checkout, check=False)
 
                 self.assertNotEqual(result.returncode, 0)
-                self.assertIn("homie-private", result.stderr)
+                self.assertIn("private checkout", result.stderr)
                 self.assertEqual((checkout / "apps/zed/settings.json").read_bytes(), before)
                 self.assertEqual(live.read_text(), '{"ui_font_size": 18}\n')
 

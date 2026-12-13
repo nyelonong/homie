@@ -143,25 +143,15 @@ matches the repository; otherwise the switch stops and names the file, so copy i
 into the repository first. `make doctor` warns if an app later replaces a link with a plain
 file.
 
-### Private config (homie-private)
+### Private config
 
-Work-only or sensitive files live in a second, private repository cloned to `~/homie-private`
-(`homie.privateCheckout`), listed per host in `homie.privateFiles`. It is not a flake input:
+Work-only or sensitive files live in a private checkout at `~/homie-private`
+(`homie.privateCheckout`), managed separately outside this repository and listed per host in
+`homie.privateFiles`. It is not a flake input:
 this repository only names paths in it, so it still evaluates and builds in CI and for anyone
 without access, and the private files stay live links like the public ones. Today it holds
-one file:
-
-```text
-~/homie-private/
-  zed/settings.json    Cekat Mac Zed settings (agent_servers.pi-acp and other work values)
-```
-
-On the Cekat Mac, clone it before switching:
-
-```sh
-git clone git@github.com:nyelonong/homie-private.git ~/homie-private
-PROFILE=zaki@cekat make switch
-```
+one file, `zed/settings.json` (the Cekat Mac's Zed settings). On the Cekat Mac, put the
+private checkout in place before `PROFILE=zaki@cekat make switch`.
 
 If the private file does not exist yet, the switch moves the current plain
 `~/.config/zed/settings.json` into `~/homie-private/zed/` and links it; commit it there. A
@@ -180,13 +170,13 @@ modules/shell.nix    shared Zsh, aliases, and prompt configuration
 modules/skhd.nix     shared Darwin skhd configuration and launchd lifecycle
 modules/ghostty.nix  shared Darwin Ghostty live config link
 modules/omniwm.nix   shared Darwin OmniWM live settings link
-modules/zed.nix      Zed settings: link into this repo, or into homie-private
+modules/zed.nix      Zed settings: link into this repo, or into the private checkout
 hosts/               active per-machine identity, packages, and overrides
 history/hosts/       inactive former-employer configuration records
 config/              mirrors ~/.config as live links (starship, helix, Zed keymap,
                      Ghostty, Herdr, Rex)
 apps/omniwm/         OmniWM settings (live link, app rewrites it)
-apps/zed/            Zed settings (live link; Cekat links into homie-private)
+apps/zed/            Zed settings (live link; Cekat links into the private checkout)
 scripts/, tests/     validation and behavior regressions
 .gitconfig           → ~/.gitconfig
 .skhdrc              → ~/.skhdrc (live link) for both Darwin profiles

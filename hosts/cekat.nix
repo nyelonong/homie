@@ -2,7 +2,7 @@
 {
   imports = [ ./personal.nix ];
 
-  # Work Zed settings hold agent_servers.pi-acp, so they live in the private homie-private checkout.
+  # Work Zed settings hold agent_servers.pi-acp, so they live in the private config checkout.
   homie.zed.settings = "private";
 
   home.sessionVariables = {

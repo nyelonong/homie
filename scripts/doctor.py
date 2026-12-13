@@ -25,7 +25,7 @@ LIVE_FILES = (
     (".config/omniwm/settings.toml", "apps/omniwm/settings.toml"),
 )
 ZED_SETTINGS = (".config/zed/settings.json", "apps/zed/settings.json")
-# Profiles whose Zed settings link into homie-private (homie.zed.settings = "private").
+# Profiles whose Zed settings link into the private checkout (homie.zed.settings = "private").
 PRIVATE_ZED_PROFILES = {"zaki@cekat"}
 PRIVATE_ZED_SETTINGS = (".config/zed/settings.json", "zed/settings.json")
 
@@ -135,7 +135,7 @@ def check_stack(
             target for target, source in private if not linked_into(home / target, private_repo / source)
         ]
         if not private_repo.is_dir():
-            report("warn", "private-links", f"{private_repo} is missing; clone homie-private there, then make switch")
+            report("warn", "private-links", f"{private_repo} is missing; put the private config checkout there, then make switch")
         elif broken:
             report(
                 "warn",
@@ -144,7 +144,7 @@ def check_stack(
                 f"(e.g. cp ~/{broken[0]} {private_repo}/{dict(private)[broken[0]]}), then make switch",
             )
         else:
-            report("ok", "private-links", "private files link into homie-private")
+            report("ok", "private-links", "private files link into the private checkout")
 
     return results
 

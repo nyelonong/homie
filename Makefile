@@ -86,7 +86,7 @@ omniwm-harvest: ## Copy a live OmniWM file that replaced its link back into the 
 zed-deploy: validate-zed ## Seed Zed with the shared repository settings (not Cekat)
 	@set -eu; \
 	case "$(PROFILE)" in \
-	  zaki@cekat) echo "Cekat Zed settings live in homie-private (zed/settings.json); edit and commit them there" >&2; exit 2 ;; \
+	  zaki@cekat) echo "Cekat Zed settings live in the private checkout (~/homie-private/zed/settings.json); edit and commit them there" >&2; exit 2 ;; \
 	  zaki|zaki@windows) seed=apps/zed/settings.json ;; \
 	  *) echo "unsupported PROFILE=$(PROFILE)" >&2; exit 2 ;; \
 	esac; \
@@ -105,7 +105,7 @@ zed-harvest: validate-zed ## Pull live Zed settings back into the shared reposit
 	live="$$HOME/.config/zed/settings.json"; \
 	if [ ! -f "$$live" ]; then echo "missing Zed settings: $$live" >&2; exit 1; fi; \
 	case "$(PROFILE)" in \
-	  zaki@cekat) echo "Cekat Zed settings live in homie-private (zed/settings.json); edit and commit them there" >&2; exit 2 ;; \
+	  zaki@cekat) echo "Cekat Zed settings live in the private checkout (~/homie-private/zed/settings.json); edit and commit them there" >&2; exit 2 ;; \
 	  zaki|zaki@windows) ;; \
 	  *) echo "unsupported PROFILE=$(PROFILE)" >&2; exit 2 ;; \
 	esac; \
