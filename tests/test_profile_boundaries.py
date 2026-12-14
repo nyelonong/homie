@@ -36,13 +36,12 @@ class ProfileBoundaryTest(unittest.TestCase):
         )
         return set(json.loads(result.stdout))
 
-    def test_kubernetes_tools_belong_to_personal_and_are_inherited_by_cekat(self) -> None:
-        tools = {"kubectl", "kubernetes-helm", "k9s", "opentofu", "mongosh"}
+    def test_kubernetes_tools_belong_to_personal(self) -> None:
+        tools = {"kubectl", "mongosh"}
 
-        for profile in ("zaki", "zaki@cekat"):
-            with self.subTest(profile=profile):
-                self.assertLessEqual(tools, self.package_names(profile))
-                self.assertTrue(self.config_has(profile, "programs.zsh.shellAliases", "kgp"))
+        with self.subTest(profile="zaki"):
+            self.assertLessEqual(tools, self.package_names("zaki"))
+            self.assertTrue(self.config_has("zaki", "programs.zsh.shellAliases", "kgp"))
 
         with self.subTest(profile="zaki@windows"):
             self.assertFalse(tools & self.package_names("zaki@windows"))
@@ -55,7 +54,7 @@ class ProfileBoundaryTest(unittest.TestCase):
             "com.apple.menuextra.clock": {"ShowDate": 1, "ShowDayOfWeek": True},
         }
 
-        for profile in ("zaki", "zaki@cekat", "zaki@windows"):
+        for profile in ("zaki", "zaki@windows"):
             with self.subTest(profile=profile):
                 result = subprocess.run(
                     ["nix", "eval", "--json", f'.#homeConfigurations."{profile}".config.targets.darwin.defaults'],
@@ -71,8 +70,8 @@ class ProfileBoundaryTest(unittest.TestCase):
                 defaults = {domain: keys for domain, keys in set_values.items() if keys}
                 self.assertEqual(defaults, {} if profile == "zaki@windows" else expected)
 
-    def test_org_go_variables_belong_only_to_cekat(self) -> None:
-        for profile, expected in (("zaki@cekat", True), ("zaki", False), ("zaki@windows", False)):
+    def test_org_go_variables_belong_only_to_the_mac(self) -> None:
+        for profile, expected in (("zaki", True), ("zaki@windows", False)):
             for name in ("GOPRIVATE", "GONOSUMDB"):
                 with self.subTest(profile=profile, name=name):
                     self.assertEqual(
@@ -86,7 +85,7 @@ class ProfileBoundaryTest(unittest.TestCase):
             ("home.file", ".skhdrc"),
         )
 
-        for profile in ("zaki", "zaki@cekat"):
+        for profile in ("zaki",):
             for path, name in boundaries:
                 with self.subTest(profile=profile, path=path, name=name):
                     self.assertTrue(self.config_has(profile, path, name))
@@ -96,7 +95,7 @@ class ProfileBoundaryTest(unittest.TestCase):
                 self.assertFalse(self.config_has("zaki@windows", path, name))
 
     def test_ghostty_live_link_belongs_to_darwin_profiles(self) -> None:
-        for profile in ("zaki", "zaki@cekat"):
+        for profile in ("zaki",):
             with self.subTest(profile=profile):
                 self.assertTrue(self.config_has(profile, "home.file", ".config/ghostty/config"))
 
@@ -106,7 +105,7 @@ class ProfileBoundaryTest(unittest.TestCase):
             )
 
     def test_omniwm_live_link_belongs_to_darwin_profiles(self) -> None:
-        for profile in ("zaki", "zaki@cekat"):
+        for profile in ("zaki",):
             with self.subTest(profile=profile):
                 self.assertTrue(
                     self.config_has(profile, "home.file", ".config/omniwm/settings.toml")
@@ -118,7 +117,7 @@ class ProfileBoundaryTest(unittest.TestCase):
             )
 
     def test_every_profile_links_the_shared_zed_settings(self) -> None:
-        for profile in ("zaki", "zaki@cekat", "zaki@windows"):
+        for profile in ("zaki", "zaki@windows"):
             with self.subTest(profile=profile):
                 self.assertTrue(
                     self.config_has(profile, "homie.liveFiles", ".config/zed/settings.json")

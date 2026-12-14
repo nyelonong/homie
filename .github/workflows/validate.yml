@@ -25,8 +25,6 @@ jobs:
         include:
           - profile: zaki
             runner: macos-15
-          - profile: zaki@cekat
-            runner: macos-15
           - profile: zaki@windows
             runner: ubuntu-latest
     steps:

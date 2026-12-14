@@ -30,7 +30,7 @@ class ZedDeploymentTest(unittest.TestCase):
             self.assertEqual(target.read_text(), '{"ui_font_size": 18}\n')
 
     def test_deploy_uses_the_shared_seed_for_every_profile(self) -> None:
-        for profile in ("zaki", "zaki@cekat", "zaki@windows"):
+        for profile in ("zaki", "zaki@windows"):
             with self.subTest(profile=profile), tempfile.TemporaryDirectory() as directory:
                 home = Path(directory)
 
@@ -58,7 +58,7 @@ class ZedDeploymentTest(unittest.TestCase):
             )
 
     def test_harvest_rejects_the_work_subtree_for_every_profile(self) -> None:
-        for profile in ("zaki", "zaki@cekat", "zaki@windows"):
+        for profile in ("zaki", "zaki@windows"):
             with self.subTest(profile=profile), tempfile.TemporaryDirectory() as directory:
                 root = Path(directory)
                 checkout = root / "checkout"
@@ -88,7 +88,7 @@ class ZedDeploymentTest(unittest.TestCase):
             "ui_font_size": 18,
             "agent_servers": {"other-agent": {"type": "registry"}},
         }
-        for profile in ("zaki", "zaki@cekat", "zaki@windows"):
+        for profile in ("zaki", "zaki@windows"):
             with self.subTest(profile=profile), tempfile.TemporaryDirectory() as directory:
                 root = Path(directory)
                 checkout = root / "checkout"
@@ -123,7 +123,7 @@ class ZedDeploymentTest(unittest.TestCase):
             self.assertEqual((checkout / "apps/zed/settings.json").read_bytes(), before_shared)
 
     def test_harvest_rejects_multiple_json_documents_without_changing_seed(self) -> None:
-        for profile in ("zaki", "zaki@cekat", "zaki@windows"):
+        for profile in ("zaki", "zaki@windows"):
             with self.subTest(profile=profile), tempfile.TemporaryDirectory() as directory:
                 root = Path(directory)
                 checkout = root / "checkout"

@@ -9,10 +9,9 @@
     stateVersion = "26.05";
 
     packages = with pkgs; [
-      # vcs (delta: git pager, wired in .gitconfig)
+      # vcs
       git
       gh
-      delta
 
       # lang / versioning (runtime versions: see programs.mise)
       nixfmt
