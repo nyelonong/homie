@@ -4,6 +4,7 @@
   ./modules/runtimes.nix
   ./modules/shell.nix
   ./modules/skhd.nix
+  ./modules/laptop-check.nix
   ./modules/ghostty.nix
   ./modules/omniwm.nix
   ./modules/zed.nix

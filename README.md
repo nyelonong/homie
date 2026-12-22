@@ -162,6 +162,7 @@ modules/base.nix     packages, paths, environment, fonts, shared live config fil
 modules/runtimes.nix mise and direnv configuration
 modules/shell.nix    shared Zsh, aliases, and prompt configuration
 modules/skhd.nix     shared Darwin skhd configuration and launchd lifecycle
+modules/laptop-check.nix  hourly macOS notification for high swap or low disk space
 modules/ghostty.nix  shared Darwin Ghostty live config link
 modules/macos-defaults.nix  shared Darwin system defaults (dark mode, Dock, menu bar clock)
 modules/omniwm.nix   shared Darwin OmniWM live settings link

@@ -1,6 +1,6 @@
 .PHONY: switch update fmt check show clean help brew-bundle doctor
 .PHONY: validate-omniwm validate-zed omniwm-deploy omniwm-harvest zed-deploy zed-harvest
-.PHONY: test-omniwm test-profiles test-bootstrap test-live-config test-zed test-doctor
+.PHONY: test-omniwm test-profiles test-bootstrap test-live-config test-zed test-doctor test-laptop-check
 
 PROFILE ?= zaki
 NIX_FILES := $(wildcard $(shell git ls-files --cached --others --exclude-standard -- '*.nix'))
@@ -41,10 +41,13 @@ test-zed: ## Test Zed seed, deployment, and harvesting behavior
 test-doctor: ## Test the stack health check against simulated system output
 	python3 -B -m unittest -v tests/test_doctor.py
 
+test-laptop-check: ## Test the swap and disk warnings against simulated system output
+	python3 -B -m unittest -v tests/test_laptop_check.py
+
 doctor: ## Check OmniWM, skhd, Secure Input, the Caps Lock remap, and live links (read-only)
 	python3 scripts/doctor.py $(PROFILE)
 
-check: validate-omniwm validate-zed test-omniwm test-zed test-live-config test-doctor test-profiles test-bootstrap ## Run repository checks
+check: validate-omniwm validate-zed test-omniwm test-zed test-live-config test-doctor test-laptop-check test-profiles test-bootstrap ## Run repository checks
 	nix fmt -- --check $(NIX_FILES)
 	sh -n bootstrap.sh
 	nix run nixpkgs#shellcheck -- bootstrap.sh
