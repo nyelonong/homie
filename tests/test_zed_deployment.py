@@ -13,73 +13,24 @@ SHARED_SEED = REPO_ROOT / "apps/zed/settings.json"
 
 
 class ZedDeploymentTest(unittest.TestCase):
-    def activation(self, profile: str, name: str) -> str:
-        return subprocess.run(
-            [
-                "nix",
-                "eval",
-                "--raw",
-                f'.#homeConfigurations."{profile}".config.home.activation.{name}.data',
-            ],
-            cwd=REPO_ROOT,
-            check=True,
-            capture_output=True,
-            text=True,
-        ).stdout
-
-    def run_activation(self, snippet: str, home: Path) -> None:
-        subprocess.run(
-            ["bash", "-c", snippet],
-            cwd=REPO_ROOT,
-            env={**os.environ, "HOME": str(home)},
-            check=True,
-        )
-
-    def test_shared_activation_seeds_a_writable_regular_file(self) -> None:
-        snippet = self.activation("zaki", "seedZed")
-
-        for initial_state in ("missing", "symlink"):
-            with self.subTest(initial_state=initial_state), tempfile.TemporaryDirectory() as directory:
-                home = Path(directory)
-                live = home / ".config/zed/settings.json"
-                if initial_state == "symlink":
-                    live.parent.mkdir(parents=True)
-                    live.symlink_to(SHARED_SEED)
-
-                self.run_activation(snippet, home)
-
-                self.assertFalse(live.is_symlink())
-                self.assertEqual(stat.S_IMODE(live.stat().st_mode), 0o644)
-                self.assertEqual(json.loads(live.read_text()), json.loads(SHARED_SEED.read_text()))
-
-    def test_activation_preserves_existing_app_settings(self) -> None:
-        snippet = self.activation("zaki", "seedZed")
-
+    def test_deploy_leaves_a_linked_file_alone(self) -> None:
         with tempfile.TemporaryDirectory() as directory:
-            home = Path(directory)
+            root = Path(directory)
+            home = root / "home"
+            target = root / "settings.json"
+            target.write_text('{"ui_font_size": 18}\n')
             live = home / ".config/zed/settings.json"
             live.parent.mkdir(parents=True)
-            live.write_text('{"changed_in_zed": true}\n')
+            live.symlink_to(target)
 
-            self.run_activation(snippet, home)
+            result = self.run_make("zed-deploy", home, "zaki")
 
-            self.assertEqual(live.read_text(), '{"changed_in_zed": true}\n')
-
-    def test_cekat_activation_seeds_the_shared_settings(self) -> None:
-        snippet = self.activation("zaki@cekat", "seedZed")
-
-        with tempfile.TemporaryDirectory() as directory:
-            home = Path(directory)
-            live = home / ".config/zed/settings.json"
-
-            self.run_activation(snippet, home)
-
-            self.assertEqual(json.loads(live.read_text()), json.loads(SHARED_SEED.read_text()))
-            self.assertFalse(live.is_symlink())
-            self.assertEqual(stat.S_IMODE(live.stat().st_mode), 0o644)
+            self.assertIn("nothing to deploy", result.stdout)
+            self.assertTrue(live.is_symlink())
+            self.assertEqual(target.read_text(), '{"ui_font_size": 18}\n')
 
     def test_deploy_uses_the_shared_seed_for_every_profile(self) -> None:
-        for profile in ("zaki", "zaki@cekat", "zaki@windows"):
+        for profile in ("zaki", "zaki@windows"):
             with self.subTest(profile=profile), tempfile.TemporaryDirectory() as directory:
                 home = Path(directory)
 
@@ -107,7 +58,7 @@ class ZedDeploymentTest(unittest.TestCase):
             )
 
     def test_harvest_rejects_the_work_subtree_for_every_profile(self) -> None:
-        for profile in ("zaki", "zaki@cekat", "zaki@windows"):
+        for profile in ("zaki", "zaki@windows"):
             with self.subTest(profile=profile), tempfile.TemporaryDirectory() as directory:
                 root = Path(directory)
                 checkout = root / "checkout"
@@ -137,7 +88,7 @@ class ZedDeploymentTest(unittest.TestCase):
             "ui_font_size": 18,
             "agent_servers": {"other-agent": {"type": "registry"}},
         }
-        for profile in ("zaki", "zaki@cekat", "zaki@windows"):
+        for profile in ("zaki", "zaki@windows"):
             with self.subTest(profile=profile), tempfile.TemporaryDirectory() as directory:
                 root = Path(directory)
                 checkout = root / "checkout"
@@ -166,13 +117,13 @@ class ZedDeploymentTest(unittest.TestCase):
             live.write_text("not json\n")
             before_shared = (checkout / "apps/zed/settings.json").read_bytes()
 
-            result = self.run_make("zed-harvest", home, "zaki@cekat", checkout, check=False)
+            result = self.run_make("zed-harvest", home, "zaki", checkout, check=False)
 
             self.assertNotEqual(result.returncode, 0)
             self.assertEqual((checkout / "apps/zed/settings.json").read_bytes(), before_shared)
 
     def test_harvest_rejects_multiple_json_documents_without_changing_seed(self) -> None:
-        for profile in ("zaki", "zaki@cekat", "zaki@windows"):
+        for profile in ("zaki", "zaki@windows"):
             with self.subTest(profile=profile), tempfile.TemporaryDirectory() as directory:
                 root = Path(directory)
                 checkout = root / "checkout"
@@ -220,7 +171,7 @@ class ZedDeploymentTest(unittest.TestCase):
             wrapper.chmod(0o755)
 
             subprocess.run(
-                ["make", "zed-harvest", "PROFILE=zaki@cekat"],
+                ["make", "zed-harvest", "PROFILE=zaki"],
                 cwd=checkout,
                 env={**os.environ, "HOME": str(home), "PATH": f"{bin_directory}:{os.environ['PATH']}"},
                 check=True,

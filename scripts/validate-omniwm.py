@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Validate the OmniWM seed against the settings format used by the app."""
+"""Validate the OmniWM settings against the settings format used by the app."""
 
 from pathlib import Path
 import sys

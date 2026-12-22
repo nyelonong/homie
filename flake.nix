@@ -48,13 +48,13 @@
       });
 
       homeConfigurations = {
+        # personal mac, also used for work
         "zaki" = mkHome "aarch64-darwin" [
           ./hosts/personal.nix
           {
             programs.zsh.shellAliases.claude-personal = ''CLAUDE_CONFIG_DIR="$HOME/.claude-personal" command claude'';
           }
         ];
-        "zaki@cekat" = mkHome "aarch64-darwin" [ ./hosts/cekat.nix ]; # work mac
         "zaki@windows" = mkHome "x86_64-linux" [ ./hosts/windows.nix ]; # WSL2 on Windows
       };
     };

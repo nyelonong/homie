@@ -25,7 +25,6 @@
   home.packages = with pkgs; [
     # LLM
     apfel-llm
-    hunk
     llmfit
 
     # Networking
@@ -42,39 +41,31 @@
     })
 
     # Secrets
-    doppler
     infisical
 
     # macOS and PHP
     duti
     phpPackages.composer
 
-    # Kubernetes and databases
-    opentofu
+    # Kubernetes and MongoDB
     kubectl
-    kubernetes-helm
-    k9s
     mongosh
   ];
 
-  # Rex's live config stays writable so plugins such as leaf can edit it; only seed missing files or legacy symlinks.
-  home.activation.seedRex = lib.hm.dag.entryAfter [ "linkGeneration" ] ''
-    for seed in ${../apps/rex}/*.lua; do
-      live="$HOME/.config/rex/$(basename "$seed")"
-      if [ -L "$live" ]; then
-        rm "$live"
-      fi
-      if [ ! -f "$live" ]; then
-        mkdir -p "$(dirname "$live")"
-        install -m 0644 "$seed" "$live"
-      fi
-    done
-  '';
+  # Each Rex file links into the checkout; Rex may keep its own files beside them.
+  homie.liveFiles = lib.mapAttrs' (name: _: {
+    name = ".config/rex/${name}";
+    value = "config/rex/${name}";
+  }) (lib.filterAttrs (_: type: type == "regular") (builtins.readDir ../config/rex));
 
   home.sessionVariables = {
     "GEMINI_CLI_HOME" = "${config.home.homeDirectory}/.gemini";
     "CINETIC_PYTHON" = "${config.home.homeDirectory}/.venvs/cinetic/bin/python";
     "EARSHOT_PYTHON" = "${config.home.homeDirectory}/.local/share/earshot/.venv/bin/python";
     "WARM_HEAP_BUDGET_MB" = "768";
+
+    # Cekat's Go modules are private: skip the proxy and checksum db for that org.
+    GOPRIVATE = "github.com/cekataiofficial/*";
+    GONOSUMDB = "github.com/cekataiofficial/*";
   };
 }

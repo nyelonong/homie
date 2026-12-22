@@ -24,9 +24,7 @@ jobs:
       matrix:
         include:
           - profile: zaki
-            runner: macos-14
-          - profile: zaki@cekat
-            runner: macos-14
+            runner: macos-15
           - profile: zaki@windows
             runner: ubuntu-latest
     steps:
