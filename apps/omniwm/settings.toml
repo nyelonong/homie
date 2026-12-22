@@ -245,12 +245,6 @@ yOffset = 0.0
 [workspaceBar.iconOverrides]
 
 [[appRules]]
-bundleId = "com.openai.codex"
-id = "6A31F08A-4051-4354-B439-42F4C71894A3"
-minHeight = 600.0
-minWidth = 800.0
-
-[[appRules]]
 bundleId = "com.eltima.cmd1.pro.mas"
 id = "4BA546DA-2875-4BEF-B13F-1539E833B1A0"
 minHeight = 550.0
@@ -332,11 +326,6 @@ minWidth = 660.0
 
 [[appRules]]
 assignToWorkspace = "2"
-bundleId = "company.thebrowser.Browser"
-id = "EEC55F7E-30BC-4B02-B0B4-87570C222361"
-
-[[appRules]]
-assignToWorkspace = "2"
 bundleId = "md.obsidian"
 id = "EA880732-2D2D-4083-A5C2-DDCA17FF9D9E"
 
@@ -354,11 +343,6 @@ id = "92359424-58E2-476F-8483-9AF30B234A39"
 assignToWorkspace = "3"
 bundleId = "net.whatsapp.WhatsApp"
 id = "B70241AB-0B9B-4CBF-A5C3-6FD85DD37AFA"
-
-[[appRules]]
-assignToWorkspace = "1"
-bundleId = "dev.rdg.Rdg"
-id = "1FC6955C-5DD6-4541-9BBE-7DDB89E6D253"
 
 [[appRules]]
 assignToWorkspace = "4"
