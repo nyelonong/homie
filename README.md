@@ -52,7 +52,6 @@ flowchart LR
     S["modules/shell.nix"] --> H
     K["modules/skhd.nix<br/>Darwin only"] --> H
     G["modules/ghostty.nix<br/>Darwin only"] --> H
-    D["modules/herdr.nix<br/>Darwin only"] --> H
     A["modules/omniwm.nix<br/>Darwin only"] --> H
     Z["modules/zed.nix"] --> H
     M["modules/macos-defaults.nix<br/>Darwin only"] --> H
@@ -62,7 +61,7 @@ flowchart LR
 ```
 
 `flake.nix` combines the shared module list from `home.nix` with one active host module.
-The shared skhd, Ghostty, Herdr, OmniWM, and macOS defaults modules activate only for Darwin
+The shared skhd, Ghostty, OmniWM, and macOS defaults modules activate only for Darwin
 profiles; profile-specific behavior stays in `hosts/`. The flake also exposes locked Home
 Manager and mise apps used by bootstrap and the Make targets.
 
@@ -127,9 +126,12 @@ says so. If Zed replaces the link with a plain file, harvest it back with
 
 ### Live config links
 
-Ghostty, Herdr, Helix, Starship, Rex, skhd, OmniWM, and Zed read files that link into
+Ghostty, Helix, Starship, Rex, skhd, OmniWM, and Zed read files that link into
 `~/homie`. Edit them from the app or from `~` and the change shows up in `git diff`; no
 `make switch` or harvest is needed. Reload the app as usual (Ghostty: `Cmd+Shift+,`).
+
+Rex also loads `~/.config/rex/local.lua` when it exists. Keep machine-only or work plugins there;
+this repository is public.
 
 `homie.checkout` (default `~/homie`) sets where the links point. On the first switch after
 a file becomes a live link, an old plain file in its place is removed only if it already
@@ -161,14 +163,13 @@ modules/runtimes.nix mise and direnv configuration
 modules/shell.nix    shared Zsh, aliases, and prompt configuration
 modules/skhd.nix     shared Darwin skhd configuration and launchd lifecycle
 modules/ghostty.nix  shared Darwin Ghostty live config link
-modules/herdr.nix    shared Darwin Herdr package and live config link
 modules/macos-defaults.nix  shared Darwin system defaults (dark mode, Dock, menu bar clock)
 modules/omniwm.nix   shared Darwin OmniWM live settings link
 modules/zed.nix      Zed settings: link into this repo or the private checkout
 hosts/               active per-machine identity, packages, and overrides
 history/hosts/       inactive former-employer configuration records
 config/              mirrors ~/.config as live links (starship, helix, Zed keymap,
-                     Ghostty, Herdr, Rex)
+                     Ghostty, Rex)
 apps/omniwm/         OmniWM settings (live link, app rewrites it)
 apps/zed/            Zed settings (live link on every profile)
 scripts/, tests/     validation and behavior regressions

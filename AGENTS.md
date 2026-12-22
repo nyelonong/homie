@@ -22,14 +22,14 @@ make doctor
 make omniwm-deploy              # stop app, restore repo file it overwrote, restart
 make omniwm-harvest             # fallback: copy a plain live file back into the repo
 
-# Live config links (Ghostty, Herdr, Helix, Starship, Rex, skhd, OmniWM, Zed)
+# Live config links (Ghostty, Helix, Starship, Rex, skhd, OmniWM, Zed)
 make test-live-config           # link targets, checkout path, first-switch adoption
 
 # Update locked inputs and apply
 make update
 
 # Repository gate
-make fmt                        # format every Nix file; validate OmniWM, Zed, and Herdr settings
+make fmt                        # format every Nix file; validate OmniWM and Zed settings
 make check                      # app settings, formatting, shell, bootstrap, profile, and live-link checks
 
 # Inspect outputs
@@ -37,8 +37,6 @@ nix flake show
 ```
 
 Validation = `make check`, the relevant native activation package builds, `make switch` succeeds, and the resulting shell behaves. CI builds both active profiles on their native platforms.
-
-New Herdr integration checks stay local in `.local-tests/`, excluded through `.git/info/exclude`; they are not committed or included in `make check`.
 
 ## Architecture
 
@@ -53,7 +51,6 @@ The configuration has four layers:
    - **`modules/shell.nix`** owns shared Zsh aliases, zoxide, fzf, yazi, and Starship.
    - **`modules/skhd.nix`** owns skhd, `~/.skhdrc`, its launchd agent, and reload activation for Darwin profiles.
    - **`modules/ghostty.nix`** owns the Ghostty live config link for Darwin profiles.
-   - **`modules/herdr.nix`** owns the Darwin-only Herdr package and its live config link (Herdr writes settings in place, so the link survives).
    - **`modules/omniwm.nix`** owns the OmniWM settings live link for Darwin profiles.
    - **`modules/zed.nix`** owns Zed's settings: a live link by default, a link into the private checkout where `homie.zed.settings = "private"`.
 

@@ -42,9 +42,6 @@ scrollback-limit = 100000
 window-save-state = always
 confirm-close-surface = false
 window-colorspace = display-p3
-# Herdr draws its own workspace/tab sidebar, so the native title bar and its
-# tab strip are redundant chrome. "hidden" floats the traffic lights over the
-# content instead.
 macos-titlebar-style = hidden
 
 shell-integration = detect

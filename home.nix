@@ -5,7 +5,6 @@
   ./modules/shell.nix
   ./modules/skhd.nix
   ./modules/ghostty.nix
-  ./modules/herdr.nix
   ./modules/omniwm.nix
   ./modules/zed.nix
   ./modules/macos-defaults.nix

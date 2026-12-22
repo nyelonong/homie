@@ -20,7 +20,6 @@ LIVE_FILES = (
     (".config/helix/languages.toml", "config/helix/languages.toml"),
     (".config/zed/keymap.json", "config/zed/keymap.json"),
     (".config/ghostty/config", "config/ghostty/config"),
-    (".config/herdr/config.toml", "config/herdr/config.toml"),
     (".skhdrc", ".skhdrc"),
     (".config/omniwm/settings.toml", "apps/omniwm/settings.toml"),
 )

@@ -1,75 +1,75 @@
 {
-  "markdown_preview": {
-    "max_width": 1200.0,
-    "limit_content_width": true
+  "agent": {
+    "auto_compact": {
+      "threshold": "90%"
+    },
+    "dock": "right",
+    "favorite_models": [],
+    "model_parameters": [],
+    "notify_when_agent_waiting": "all_screens",
+    "play_sound_when_agent_done": "always"
   },
-  "markdown_preview_font_size": 20.0,
-  "proxy": "",
+  "buffer_font_size": 15,
+  "cli_default_open_behavior": "existing_window",
+  "code_lens": "on",
+  "disable_ai": false,
   "edit_predictions": {
     "allow_data_collection": "no"
   },
+  "format_on_save": "on",
   "git": {
     "blame": {
       "show_avatar": true
     }
   },
-  "terminal": {
-    "font_family": "Hack Nerd Font Mono",
-    "toolbar": {
-      "breadcrumbs": true
-    },
-    "cursor_shape": "bar"
-  },
-  "tabs": {
-    "file_icons": false,
-    "git_status": true
-  },
-  "title_bar": {
-    "show_branch_status_icon": true
-  },
-  "prettier": {
-    "allowed": true
-  },
-  "code_lens": "on",
   "inlay_hints": {
     "enabled": true
   },
-  "format_on_save": "on",
-  "soft_wrap": "prefer_line",
-  "markdown_preview_code_font_family": ".ZedMono",
-  "markdown_preview_font_family": "FiraCode Nerd Font",
-  "telemetry": {
-    "diagnostics": false,
-    "metrics": false,
-    "anthropic_retention": false
-  },
-  "agent": {
-    "auto_compact": {
-      "threshold": "90%"
-    },
-    "play_sound_when_agent_done": "always",
-    "notify_when_agent_waiting": "all_screens",
-    "dock": "right",
-    "favorite_models": [],
-    "model_parameters": []
-  },
-  "disable_ai": false,
   "language_models": {
     "ollama": {
       "api_url": "https://ollama.com/v1"
     }
   },
-  "cli_default_open_behavior": "existing_window",
-  "project_panel": {
-    "git_status_indicator": false,
-    "bold_folder_labels": false,
-    "dock": "left"
+  "markdown_preview": {
+    "code_font_family": ".ZedMono",
+    "font_family": "FiraCode Nerd Font",
+    "font_size": 20.0,
+    "limit_content_width": true,
+    "max_width": 1200.0
   },
-  "ui_font_size": 16,
-  "buffer_font_size": 15,
+  "prettier": {
+    "allowed": true
+  },
+  "project_panel": {
+    "bold_folder_labels": false,
+    "dock": "left",
+    "git_status_indicator": false
+  },
+  "proxy": "",
+  "soft_wrap": "prefer_line",
+  "tabs": {
+    "file_icons": false,
+    "git_status": true
+  },
+  "telemetry": {
+    "anthropic_retention": false,
+    "diagnostics": false,
+    "metrics": false
+  },
+  "terminal": {
+    "cursor_shape": "bar",
+    "font_family": "Hack Nerd Font Mono",
+    "toolbar": {
+      "breadcrumbs": true
+    }
+  },
   "theme": {
-    "mode": "dark",
+    "dark": "Dark Plum Blossom (Opaque)",
     "light": "One Light",
-    "dark": "One Dark"
-  }
+    "mode": "dark"
+  },
+  "title_bar": {
+    "show_branch_status_icon": true
+  },
+  "ui_font_size": 16
 }

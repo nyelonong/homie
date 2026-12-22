@@ -64,6 +64,7 @@
       # Non-interactive shells do not receive mise's direct PATH activation.
       "${config.home.homeDirectory}/.local/share/mise/shims"
       "${config.home.homeDirectory}/.local/bin"
+      "${config.home.homeDirectory}/.opencode/bin"
     ];
 
     file.".gitconfig".source = ../.gitconfig;

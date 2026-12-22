@@ -9,7 +9,6 @@ from pathlib import Path
 REPO_ROOT = Path(__file__).resolve().parent.parent
 DARWIN_ONLY = {
     ".config/ghostty/config",
-    ".config/herdr/config.toml",
     ".skhdrc",
     ".config/omniwm/settings.toml",
 }

@@ -1,5 +1,5 @@
 .PHONY: switch update fmt check show clean help brew-bundle doctor
-.PHONY: validate-omniwm validate-zed validate-herdr omniwm-deploy omniwm-harvest zed-deploy zed-harvest
+.PHONY: validate-omniwm validate-zed omniwm-deploy omniwm-harvest zed-deploy zed-harvest
 .PHONY: test-omniwm test-profiles test-bootstrap test-live-config test-zed test-doctor
 
 PROFILE ?= zaki
@@ -14,7 +14,7 @@ brew-bundle: ## Install the casks in Brewfile without upgrading installed ones
 update: ## Update flake inputs, then apply
 	nix flake update && $(MAKE) switch PROFILE=$(PROFILE)
 
-fmt: validate-omniwm validate-zed validate-herdr ## Format all Nix files and validate app settings
+fmt: validate-omniwm validate-zed ## Format all Nix files and validate app settings
 	nixfmt $(NIX_FILES)
 
 validate-omniwm:
@@ -22,9 +22,6 @@ validate-omniwm:
 
 validate-zed: ## The shared Zed settings must be one JSON object without the work-only agent_servers.pi-acp
 	jq -e 'type == "object" and ((.agent_servers? // {}) | (type != "object" or (has("pi-acp") | not)))' apps/zed/settings.json >/dev/null
-
-validate-herdr:
-	python3 -c 'import pathlib, tomllib; tomllib.loads(pathlib.Path("config/herdr/config.toml").read_text(encoding="utf-8"))'
 
 test-omniwm: ## Test OmniWM seed and deployment behavior
 	python3 -B -m unittest -v tests/test_omniwm_deployment.py
@@ -47,7 +44,7 @@ test-doctor: ## Test the stack health check against simulated system output
 doctor: ## Check OmniWM, skhd, Secure Input, the Caps Lock remap, and live links (read-only)
 	python3 scripts/doctor.py $(PROFILE)
 
-check: validate-omniwm validate-zed validate-herdr test-omniwm test-zed test-live-config test-doctor test-profiles test-bootstrap ## Run repository checks
+check: validate-omniwm validate-zed test-omniwm test-zed test-live-config test-doctor test-profiles test-bootstrap ## Run repository checks
 	nix fmt -- --check $(NIX_FILES)
 	sh -n bootstrap.sh
 	nix run nixpkgs#shellcheck -- bootstrap.sh

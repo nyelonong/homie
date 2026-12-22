@@ -6,7 +6,7 @@ tabRailAppIcons = false
 
 [borders]
 enabled = false
-width = 3.0
+width = 4.0
 
 [borders.color]
 alpha = 1.0
@@ -34,7 +34,7 @@ crossesMonitorAtEdge = false
 edgeNavigationInterval = 1.5
 followsMouse = false
 followsMouseOnlyFullyVisible = false
-followsWindowToMonitor = false
+followsWindowToMonitor = true
 lockModifier = "off"
 moveCrossesMonitorAtEdge = false
 moveMouseToFocusedWindow = false
@@ -42,22 +42,22 @@ raiseOnMouseFocus = true
 
 [gaps]
 fullscreenUsesOuterGaps = false
-size = 10.0
+size = 5.0
 
 [gaps.outer]
 bottom = 0.0
-left = 0.0
+left = 5.0
 right = 0.0
 top = 0.0
 
 [general]
-animationSpeed = 1.0
+animationSpeed = 4.0
 animationsEnabled = true
 defaultLayoutType = "niri"
 hotkeysEnabled = true
 hyperKeyModifiers = "Control+Option+Command"
 ipcEnabled = true
-preventSleepEnabled = true
+preventSleepEnabled = false
 systemHyperTrigger = "Caps Lock"
 updateChecksEnabled = true
 workspaceAutoBackAndForth = false
@@ -97,6 +97,7 @@ rehideIntervalSeconds = 5.0
 enabled = false
 
 [keyboardModes]
+pauseTimeoutSeconds = 60.0
 
 [launcher]
 appFolders = []
@@ -116,7 +117,7 @@ allowOverscroll = false
 alwaysCenterSingleColumn = true
 centerFocusedColumn = "onOverflow"
 containerPrimarySpanPresets = [0.3333333333333333, 0.5, 0.7]
-defaultContainerPrimarySpan = 0.98
+defaultContainerPrimarySpan = 0.99
 edgeGaps = true
 infiniteLoop = false
 moveWindowStacksIntoColumn = true
@@ -126,7 +127,7 @@ singleWindowFit = "container_primary_span"
 visibleContainerCount = 1
 
 [overview]
-enabled = true
+enabled = false
 invertScrollDirection = false
 matchFocusBorder = true
 mouseScrollSpeed = 1.0
@@ -162,11 +163,11 @@ red = 0.3
 animationDuration = 0.2
 autoHide = false
 backgroundBlurRadius = 0
-backgroundEffect = "standardBlur"
+backgroundEffect = "glassClear"
 enabled = true
 heightPercent = 50.0
 monitorMode = "focusedWindow"
-opacity = 1.0
+opacity = 0.8
 position = "center"
 provider = "ghostty"
 widthPercent = 50.0
@@ -184,8 +185,8 @@ programs = []
 widgets = []
 
 [shellPermissions.services]
-lyrics = true
-weather = true
+lyrics = false
+weather = false
 
 [statusBar]
 showAppNames = true
@@ -1207,15 +1208,7 @@ id = "toggleSystemStats"
 
 [[hotkeys]]
 binding = "Unassigned"
-id = "toggleShellWidget.battery-details"
-
-[[hotkeys]]
-binding = "Unassigned"
 id = "toggleShellWidget.clock"
-
-[[hotkeys]]
-binding = "Unassigned"
-id = "toggleShellWidget.control-center"
 
 [[hotkeys]]
 binding = "Unassigned"
@@ -1227,19 +1220,7 @@ id = "toggleShellWidget.media"
 
 [[hotkeys]]
 binding = "Unassigned"
-id = "toggleShellWidget.notifications"
-
-[[hotkeys]]
-binding = "Unassigned"
 id = "toggleShellWidget.system-stats"
-
-[[hotkeys]]
-binding = "Unassigned"
-id = "toggleShellWidget.volume"
-
-[[hotkeys]]
-binding = "Unassigned"
-id = "toggleShellWidget.wifi"
 
 [[hotkeys]]
 binding = "Unassigned"
