@@ -75,5 +75,6 @@
     "GEMINI_CLI_HOME" = "${config.home.homeDirectory}/.gemini";
     "CINETIC_PYTHON" = "${config.home.homeDirectory}/.venvs/cinetic/bin/python";
     "EARSHOT_PYTHON" = "${config.home.homeDirectory}/.local/share/earshot/.venv/bin/python";
+    "WARM_HEAP_BUDGET_MB" = "768";
   };
 }
