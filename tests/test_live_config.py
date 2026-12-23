@@ -1,6 +1,7 @@
 import json
 import os
 import subprocess
+import sys
 import tempfile
 import unittest
 from pathlib import Path
@@ -30,6 +31,24 @@ def nix_eval(attribute: str, *extra: str) -> str:
         capture_output=True,
         text=True,
     ).stdout
+
+
+def nix_build(attribute: str) -> str:
+    return subprocess.run(
+        ["nix", "build", "--no-link", "--print-out-paths", f".#homeConfigurations.{attribute}"],
+        cwd=REPO_ROOT,
+        check=True,
+        capture_output=True,
+        text=True,
+    ).stdout.strip()
+
+
+# Nix can build only the profile of this platform, and Home Manager activates with that profile's bash.
+NATIVE, NATIVE_HOME = ("zaki", "/Users/zaki") if sys.platform == "darwin" else ("zaki@windows", "/home/zaki")
+
+
+def activation_bash() -> str:
+    return nix_build(f'"{NATIVE}".pkgs.bash.out') + "/bin/bash"
 
 
 class LiveConfigTest(unittest.TestCase):
@@ -73,21 +92,8 @@ class LiveConfigTest(unittest.TestCase):
         self.assertFalse((REPO_ROOT / "zed/settings.json").exists())
 
     def test_link_points_outside_the_store(self) -> None:
-        # Only the native Linux profile can be built here; Darwin profiles share the same module.
-        built = subprocess.run(
-            [
-                "nix",
-                "build",
-                "--no-link",
-                "--print-out-paths",
-                '.#homeConfigurations."zaki@windows".config.home.file.".config/starship.toml".source',
-            ],
-            cwd=REPO_ROOT,
-            check=True,
-            capture_output=True,
-            text=True,
-        ).stdout.strip()
-        self.assertEqual(os.readlink(built), "/home/zaki/homie/config/starship.toml")
+        built = nix_build(f'"{NATIVE}".config.home.file.".config/starship.toml".source')
+        self.assertEqual(os.readlink(built), f"{NATIVE_HOME}/homie/config/starship.toml")
 
 
 class AdoptionTest(unittest.TestCase):
@@ -95,6 +101,7 @@ class AdoptionTest(unittest.TestCase):
 
     @classmethod
     def setUpClass(cls) -> None:
+        cls.bash = activation_bash()
         cls.snippet = nix_eval('"zaki".config.home.activation.adoptLiveFiles.data', "--raw")
 
     def setUp(self) -> None:
@@ -115,7 +122,7 @@ class AdoptionTest(unittest.TestCase):
     def adopt(self) -> subprocess.CompletedProcess[str]:
         snippet = self.snippet.replace("/Users/zaki/homie", str(self.checkout))
         return subprocess.run(
-            ["bash", "-euo", "pipefail", "-c", snippet],
+            [self.bash, "-euo", "pipefail", "-c", snippet],
             env={**os.environ, "HOME": str(self.home)},
             capture_output=True,
             text=True,
@@ -164,6 +171,7 @@ class PrivateAdoptionTest(unittest.TestCase):
 
     @classmethod
     def setUpClass(cls) -> None:
+        cls.bash = activation_bash()
         cls.snippet = subprocess.run(
             [
                 "nix",
@@ -202,7 +210,7 @@ class PrivateAdoptionTest(unittest.TestCase):
         snippet = self.snippet.replace("/Users/zaki/homie-private", str(self.private))
         snippet = snippet.replace("/Users/zaki/homie", str(self.checkout))
         return subprocess.run(
-            ["bash", "-euo", "pipefail", "-c", snippet],
+            [self.bash, "-euo", "pipefail", "-c", snippet],
             env={**os.environ, "HOME": str(self.home)},
             capture_output=True,
             text=True,

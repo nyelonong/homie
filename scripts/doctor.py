@@ -31,7 +31,7 @@ PRIVATE_FILES: dict[str, list[tuple[str, str]]] = {}
 
 def run(*command: str) -> str:
     try:
-        result = subprocess.run(command, capture_output=True, text=True, timeout=10)
+        result = subprocess.run(command, capture_output=True, encoding="utf-8", errors="replace", timeout=10)
     except (OSError, subprocess.TimeoutExpired):
         return ""
     return result.stdout

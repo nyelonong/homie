@@ -116,6 +116,9 @@ class DoctorTest(unittest.TestCase):
         live.write_text("font-size = 18\n")
         self.assertEqual(self.diagnose()["live-links"], "warn")
 
+    def test_command_output_that_is_not_utf8_is_still_read(self) -> None:
+        self.assertEqual(doctor.run("printf", r"ok \235 end"), "ok \N{REPLACEMENT CHARACTER} end")
+
     def test_rex_files_are_checked_too(self) -> None:
         (self.home / ".config/rex/init.lua").unlink()
         self.assertEqual(self.diagnose()["live-links"], "warn")
