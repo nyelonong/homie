@@ -54,6 +54,7 @@ flowchart LR
     G["modules/ghostty.nix<br/>Darwin only"] --> H
     A["modules/omniwm.nix<br/>Darwin only"] --> H
     Z["modules/zed.nix"] --> H
+    C["modules/claude.nix"] --> H
     M["modules/macos-defaults.nix<br/>Darwin only"] --> H
     H --> F["flake.nix"]
     HOST["hosts/*.nix<br/>active profile overrides"] --> F
@@ -99,6 +100,7 @@ Afterwards, restart the shell.
 
 ```sh
 make switch    # apply config through the locked Home Manager (PROFILE=zaki default)
+make claude    # install Claude Code with its rules, hooks, status line, and plugins
 make update    # bump flake inputs, then apply
 make fmt       # format every Nix file and validate app settings
 make check     # run format, shell, bootstrap, profile-boundary, and app checks
@@ -126,8 +128,8 @@ says so. If Zed replaces the link with a plain file, harvest it back with
 
 ### Live config links
 
-Ghostty, Helix, Starship, Rex, skhd, OmniWM, and Zed read files that link into
-`~/homie`. Edit them from the app or from `~` and the change shows up in `git diff`; no
+Ghostty, Helix, Starship, Rex, skhd, OmniWM, Zed, and the Claude Code status line read files
+that link into `~/homie`. Edit them from the app or from `~` and the change shows up in `git diff`; no
 `make switch` or harvest is needed. Reload the app as usual (Ghostty: `Cmd+Shift+,`).
 
 Rex also loads `~/.config/rex/local.lua` when it exists. Keep machine-only or work plugins there;
@@ -136,8 +138,16 @@ this repository is public.
 `homie.checkout` (default `~/homie`) sets where the links point. On the first switch after
 a file becomes a live link, an old plain file in its place is removed only if it already
 matches the repository; otherwise the switch stops and names the file, so copy its edits
-into the repository first. `make doctor` warns if an app later replaces a link with a plain
+into the repository first. Remove an old link to another place by hand. `make doctor` warns if an app later replaces a link with a plain
 file.
+
+### Claude Code
+
+`make claude` sets up Claude Code: the CLI from its own installer, the rules from
+[galdr](https://github.com/nyelonong/galdr) (expected at `~/Projects/personal/galdr`, or set
+`GALDR_DIR`), the rtk hook, the status line, and the plugins listed in
+`scripts/claude-setup.sh`. Run it after `make switch`, which installs `rtk`. It keeps existing
+settings and plugins, and skips plugins until you log in to Claude.
 
 ### Private config
 
@@ -167,10 +177,12 @@ modules/ghostty.nix  shared Darwin Ghostty live config link
 modules/macos-defaults.nix  shared Darwin system defaults (dark mode, Dock, menu bar clock)
 modules/omniwm.nix   shared Darwin OmniWM live settings link
 modules/zed.nix      Zed settings: link into this repo or the private checkout
+modules/claude.nix   Claude Code status line link and rtk
 hosts/               active per-machine identity, packages, and overrides
 history/hosts/       inactive former-employer configuration records
 config/              mirrors ~/.config as live links (starship, helix, Zed keymap,
                      Ghostty, Rex)
+claude/              Claude Code status line (live link)
 apps/omniwm/         OmniWM settings (live link, app rewrites it)
 apps/zed/            Zed settings (live link on every profile)
 scripts/, tests/     validation and behavior regressions

@@ -15,6 +15,7 @@ F18 = 0x70000006D
 SKHD_LABEL = "org.nix-community.home.skhd"
 # Live files linked into the checkout (homie.liveFiles), as path below $HOME -> path in the repo.
 LIVE_FILES = (
+    (".claude/statusline-command.sh", "claude/statusline-command.sh"),
     (".config/starship.toml", "config/starship.toml"),
     (".config/helix/config.toml", "config/helix/config.toml"),
     (".config/helix/languages.toml", "config/helix/languages.toml"),

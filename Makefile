@@ -1,12 +1,15 @@
 .PHONY: switch update fmt check show clean help brew-bundle doctor
 .PHONY: validate-omniwm validate-zed omniwm-deploy omniwm-harvest zed-deploy zed-harvest
-.PHONY: test-omniwm test-profiles test-bootstrap test-live-config test-zed test-doctor test-laptop-check
+.PHONY: test-omniwm test-profiles test-bootstrap test-live-config test-zed test-doctor test-laptop-check test-claude claude
 
 PROFILE ?= zaki
 NIX_FILES := $(wildcard $(shell git ls-files --cached --others --exclude-standard -- '*.nix'))
 
 switch: ## Apply config for PROFILE (default: zaki)
 	nix run .#home-manager -- switch --flake .#$(PROFILE)
+
+claude: ## Install Claude Code with its rules, hooks, status line, and plugins
+	scripts/claude-setup.sh
 
 brew-bundle: ## Install the casks in Brewfile without upgrading installed ones
 	brew bundle --file=Brewfile --no-upgrade
@@ -44,13 +47,18 @@ test-doctor: ## Test the stack health check against simulated system output
 test-laptop-check: ## Test the swap and disk warnings against simulated system output
 	python3 -B -m unittest -v tests/test_laptop_check.py
 
+test-claude: ## Test the Claude status line and setup script
+	python3 -B -m unittest -v tests/test_claude.py
+
 doctor: ## Check OmniWM, skhd, Secure Input, the Caps Lock remap, and live links (read-only)
 	python3 scripts/doctor.py $(PROFILE)
 
-check: validate-omniwm validate-zed test-omniwm test-zed test-live-config test-doctor test-laptop-check test-profiles test-bootstrap ## Run repository checks
+check: validate-omniwm validate-zed test-omniwm test-zed test-live-config test-doctor test-laptop-check test-claude test-profiles test-bootstrap ## Run repository checks
 	nix fmt -- --check $(NIX_FILES)
 	sh -n bootstrap.sh
-	nix run nixpkgs#shellcheck -- bootstrap.sh
+	sh -n scripts/claude-setup.sh
+	bash -n claude/statusline-command.sh
+	nix run nixpkgs#shellcheck -- bootstrap.sh scripts/claude-setup.sh
 
 show: ## Inspect the flake outputs
 	nix flake show

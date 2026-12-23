@@ -47,6 +47,11 @@ class ProfileBoundaryTest(unittest.TestCase):
             self.assertFalse(tools & self.package_names("zaki@windows"))
             self.assertFalse(self.config_has("zaki@windows", "programs.zsh.shellAliases", "kgp"))
 
+    def test_every_profile_has_rtk_for_the_claude_hook(self) -> None:
+        for profile in ("zaki", "zaki@windows"):
+            with self.subTest(profile=profile):
+                self.assertIn("rtk", self.package_names(profile))
+
     def test_macos_defaults_belong_to_darwin_profiles(self) -> None:
         expected = {
             "NSGlobalDomain": {"AppleInterfaceStyle": "Dark", "_HIHideMenuBar": False},

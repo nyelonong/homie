@@ -22,8 +22,11 @@ make doctor
 make omniwm-deploy              # stop app, restore repo file it overwrote, restart
 make omniwm-harvest             # fallback: copy a plain live file back into the repo
 
-# Live config links (Ghostty, Helix, Starship, Rex, skhd, OmniWM, Zed)
+# Live config links (Ghostty, Helix, Starship, Rex, skhd, OmniWM, Zed, Claude status line)
 make test-live-config           # link targets, checkout path, first-switch adoption
+
+# Claude Code: CLI, Galdr rules, rtk hook, status line, plugins
+make claude
 
 # Update locked inputs and apply
 make update
@@ -53,6 +56,7 @@ The configuration has four layers:
    - **`modules/ghostty.nix`** owns the Ghostty live config link for Darwin profiles.
    - **`modules/omniwm.nix`** owns the OmniWM settings live link for Darwin profiles.
    - **`modules/zed.nix`** owns Zed's settings: a live link by default, a link into the private checkout where `homie.zed.settings = "private"`.
+   - **`modules/claude.nix`** owns `rtk` and the Claude Code status line link; `scripts/claude-setup.sh` owns the rest of the Claude setup. Global Claude rules belong to `~/Projects/personal/galdr`.
 
 3. **`hosts/`** contains active profile ownership:
    - `personal.nix` owns personal and work packages, kubectl and its aliases, Rex links, environment overrides, and the Cekat Go module scopes (this Mac is also the work machine).

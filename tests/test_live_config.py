@@ -14,6 +14,7 @@ DARWIN_ONLY = {
 }
 ZED_SETTINGS = ".config/zed/settings.json"
 SHARED = {
+    ".claude/statusline-command.sh",
     ".config/starship.toml",
     ".config/helix/config.toml",
     ".config/helix/languages.toml",
@@ -102,7 +103,7 @@ class AdoptionTest(unittest.TestCase):
         root = Path(directory.name)
         self.home = root / "home"
         self.checkout = root / "checkout"
-        for path in [*(REPO_ROOT / "config").rglob("*"), *(REPO_ROOT / "apps").rglob("*")]:
+        for path in [path for folder in ("config", "apps", "claude") for path in (REPO_ROOT / folder).rglob("*")]:
             if path.is_file():
                 copy = self.checkout / path.relative_to(REPO_ROOT)
                 copy.parent.mkdir(parents=True, exist_ok=True)
@@ -188,7 +189,7 @@ class PrivateAdoptionTest(unittest.TestCase):
         self.home = root / "home"
         self.checkout = root / "checkout"
         self.private = root / "private"
-        for path in [*(REPO_ROOT / "config").rglob("*"), *(REPO_ROOT / "apps").rglob("*")]:
+        for path in [path for folder in ("config", "apps", "claude") for path in (REPO_ROOT / folder).rglob("*")]:
             if path.is_file():
                 copy = self.checkout / path.relative_to(REPO_ROOT)
                 copy.parent.mkdir(parents=True, exist_ok=True)
