@@ -2,7 +2,7 @@
 # in-app shortcuts. Reloads automatically on every `make switch`.
 
 cmd + alt - z : open -a Zed
-cmd + alt - b : open -a Arc
+cmd + alt - b : open -a Dia
 cmd + alt - t : open -a Rex
 cmd + alt - s : open -a Slack
 cmd + alt - m : open -a Telegram
