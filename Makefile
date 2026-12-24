@@ -1,5 +1,5 @@
 .PHONY: switch update fmt check show clean help brew-bundle doctor
-.PHONY: validate-zed zed-deploy zed-harvest
+.PHONY: scan-secrets validate-zed zed-deploy zed-harvest
 .PHONY: test-profiles test-bootstrap test-live-config test-zed test-doctor test-laptop-check test-claude claude
 
 PROFILE ?= zaki
@@ -22,6 +22,12 @@ fmt: validate-zed ## Format all Nix files and validate app settings
 
 validate-zed: ## The shared Zed settings must be one JSON object without the work-only agent_servers.pi-acp
 	jq -e 'type == "object" and ((.agent_servers? // {}) | (type != "object" or (has("pi-acp") | not)))' apps/zed/settings.json >/dev/null
+
+scan-secrets: ## Find secrets in the commits and in tracked changes
+	nix shell --inputs-from . nixpkgs#gitleaks -c sh -ec '\
+		gitleaks git --no-banner --redact --verbose .; \
+		gitleaks git --no-banner --redact --verbose --pre-commit .; \
+		gitleaks git --no-banner --redact --verbose --pre-commit --staged .'
 
 test-profiles: ## Test profile ownership boundaries
 	python3 -B -m unittest -v tests/test_profile_boundaries.py
@@ -47,7 +53,7 @@ test-claude: ## Test the Claude status line and setup script
 doctor: ## Check skhd, Secure Input, the Caps Lock remap, and live links (read-only)
 	python3 scripts/doctor.py $(PROFILE)
 
-check: validate-zed test-zed test-live-config test-doctor test-laptop-check test-claude test-profiles test-bootstrap ## Run repository checks
+check: scan-secrets validate-zed test-zed test-live-config test-doctor test-laptop-check test-claude test-profiles test-bootstrap ## Run repository checks
 	nix fmt -- --check $(NIX_FILES)
 	sh -n bootstrap.sh
 	sh -n scripts/claude-setup.sh
