@@ -1,18 +1,18 @@
 #!/usr/bin/env python3
-"""Read-only health check for the macOS keyboard and window-manager stack and live config links."""
+"""Read-only health check for the macOS keyboard stack and live config links."""
 
 from pathlib import Path
 import os
 import re
 import subprocess
 import sys
-import tomllib
 
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
 CAPS_LOCK = 0x700000039
-F18 = 0x70000006D
+RIGHT_CONTROL = 0x7000000E4
 SKHD_LABEL = "org.nix-community.home.skhd"
+CAPS_LOCK_LABEL = "org.nix-community.home.caps-lock-control"
 # Live files linked into the checkout (homie.liveFiles), as path below $HOME -> path in the repo.
 LIVE_FILES = (
     (".claude/statusline-command.sh", "claude/statusline-command.sh"),
@@ -22,7 +22,6 @@ LIVE_FILES = (
     (".config/zed/keymap.json", "config/zed/keymap.json"),
     (".config/ghostty/config", "config/ghostty/config"),
     (".skhdrc", ".skhdrc"),
-    (".config/omniwm/settings.toml", "apps/omniwm/settings.toml"),
 )
 ZED_SETTINGS = (".config/zed/settings.json", "apps/zed/settings.json")
 # Files each profile links into the private checkout (homie.privateFiles); none today.
@@ -42,18 +41,13 @@ def secure_input_pid(ioreg_output: str) -> int | None:
     return int(match.group(1)) if match else None
 
 
-def caps_lock_remapped_to_f18(hidutil_output: str) -> bool:
+def caps_lock_remapped(hidutil_output: str) -> bool:
     for block in re.findall(r"\{[^}]*\}", hidutil_output):
         source = re.search(r"HIDKeyboardModifierMappingSrc\s*=\s*(\d+)", block)
         destination = re.search(r"HIDKeyboardModifierMappingDst\s*=\s*(\d+)", block)
-        if source and destination and (int(source.group(1)), int(destination.group(1))) == (CAPS_LOCK, F18):
+        if source and destination and (int(source.group(1)), int(destination.group(1))) == (CAPS_LOCK, RIGHT_CONTROL):
             return True
     return False
-
-
-def wants_caps_lock_hyper(settings_text: str) -> bool:
-    general = tomllib.loads(settings_text).get("general", {})
-    return general.get("systemHyperTrigger") == "Caps Lock"
 
 
 def live_files(repo: Path, profile: str = "zaki") -> list[tuple[str, str]]:
@@ -78,11 +72,6 @@ def check_stack(
     def report(status: str, name: str, detail: str) -> None:
         results.append((status, name, detail))
 
-    if "pong" in runner("omniwmctl", "ping"):
-        report("ok", "omniwm", "answers ping")
-    else:
-        report("fail", "omniwm", "not answering; run: open -a OmniWM")
-
     if re.search(r'"PID"\s*=\s*\d+', runner("launchctl", "list", SKHD_LABEL)):
         report("ok", "skhd", "running")
     else:
@@ -99,19 +88,14 @@ def check_stack(
             f"held by pid {holder} ({name}); event taps are blocked. Close that app, or log out and back in",
         )
 
-    live_omniwm = home / ".config/omniwm/settings.toml"
-    try:
-        hyper_wanted = wants_caps_lock_hyper(live_omniwm.read_text())
-    except (OSError, tomllib.TOMLDecodeError) as error:
-        report("fail", "caps-remap", f"cannot read {live_omniwm}: {error}")
+    if caps_lock_remapped(runner("hidutil", "property", "--get", "UserKeyMapping")):
+        report("ok", "caps-remap", "Caps Lock is mapped to Right Control")
     else:
-        remapped = caps_lock_remapped_to_f18(runner("hidutil", "property", "--get", "UserKeyMapping"))
-        if not hyper_wanted:
-            report("ok", "caps-remap", "Caps Lock Hyper not enabled")
-        elif remapped:
-            report("ok", "caps-remap", "Caps Lock is mapped to F18 for Hyper")
-        else:
-            report("fail", "caps-remap", "Caps Lock Hyper is enabled but the F18 remap is missing; relaunch OmniWM")
+        report(
+            "fail",
+            "caps-remap",
+            f"Caps Lock is not Right Control; run: launchctl kickstart gui/{os.getuid()}/{CAPS_LOCK_LABEL}",
+        )
 
     # An app that saves by replacing the file breaks its link; its edits then sit outside the repo.
     broken = [
@@ -122,7 +106,7 @@ def check_stack(
             "warn",
             "live-links",
             f"not linked into {repo}: {', '.join(broken)}; copy any edits into the repo "
-            "(make omniwm-harvest or zed-harvest for those two), then make switch",
+            "(make zed-harvest for the Zed settings), then make switch",
         )
     else:
         report("ok", "live-links", "all live files link into the checkout")

@@ -1,6 +1,6 @@
 .PHONY: switch update fmt check show clean help brew-bundle doctor
-.PHONY: validate-omniwm validate-zed omniwm-deploy omniwm-harvest zed-deploy zed-harvest
-.PHONY: test-omniwm test-profiles test-bootstrap test-live-config test-zed test-doctor test-laptop-check test-claude claude
+.PHONY: validate-zed zed-deploy zed-harvest
+.PHONY: test-profiles test-bootstrap test-live-config test-zed test-doctor test-laptop-check test-claude claude
 
 PROFILE ?= zaki
 NIX_FILES := $(wildcard $(shell git ls-files --cached --others --exclude-standard -- '*.nix'))
@@ -17,17 +17,11 @@ brew-bundle: ## Install the casks in Brewfile without upgrading installed ones
 update: ## Update flake inputs, then apply
 	nix flake update && $(MAKE) switch PROFILE=$(PROFILE)
 
-fmt: validate-omniwm validate-zed ## Format all Nix files and validate app settings
+fmt: validate-zed ## Format all Nix files and validate app settings
 	nixfmt $(NIX_FILES)
-
-validate-omniwm:
-	python3 scripts/validate-omniwm.py
 
 validate-zed: ## The shared Zed settings must be one JSON object without the work-only agent_servers.pi-acp
 	jq -e 'type == "object" and ((.agent_servers? // {}) | (type != "object" or (has("pi-acp") | not)))' apps/zed/settings.json >/dev/null
-
-test-omniwm: ## Test OmniWM seed and deployment behavior
-	python3 -B -m unittest -v tests/test_omniwm_deployment.py
 
 test-profiles: ## Test profile ownership boundaries
 	python3 -B -m unittest -v tests/test_profile_boundaries.py
@@ -50,10 +44,10 @@ test-laptop-check: ## Test the swap and disk warnings against simulated system o
 test-claude: ## Test the Claude status line and setup script
 	python3 -B -m unittest -v tests/test_claude.py
 
-doctor: ## Check OmniWM, skhd, Secure Input, the Caps Lock remap, and live links (read-only)
+doctor: ## Check skhd, Secure Input, the Caps Lock remap, and live links (read-only)
 	python3 scripts/doctor.py $(PROFILE)
 
-check: validate-omniwm validate-zed test-omniwm test-zed test-live-config test-doctor test-laptop-check test-claude test-profiles test-bootstrap ## Run repository checks
+check: validate-zed test-zed test-live-config test-doctor test-laptop-check test-claude test-profiles test-bootstrap ## Run repository checks
 	nix fmt -- --check $(NIX_FILES)
 	sh -n bootstrap.sh
 	sh -n scripts/claude-setup.sh
@@ -65,26 +59,6 @@ show: ## Inspect the flake outputs
 
 clean: ## Remove the result symlink
 	rm -f result
-
-omniwm-deploy: ## Restart OmniWM with the repository settings (OmniWM rewrites the file on quit)
-	@set -eu; \
-	tmp="$$(mktemp)"; \
-	trap 'rm -f "$$tmp"' EXIT HUP INT TERM; \
-	cp apps/omniwm/settings.toml "$$tmp"; \
-	pkill -x OmniWM || true; \
-	attempts=0; while pgrep -x OmniWM >/dev/null; do \
-		attempts=$$((attempts + 1)); \
-		if [ "$$attempts" -ge 50 ]; then echo "OmniWM did not stop" >&2; exit 1; fi; \
-		sleep 0.1; \
-	done; \
-	live="$$HOME/.config/omniwm/settings.toml"; \
-	mkdir -p "$$(dirname "$$live")"; \
-	if [ -L "$$live" ]; then cp "$$tmp" "$$live"; else install -m 0644 "$$tmp" "$$live"; fi; \
-	open -a OmniWM
-
-omniwm-harvest: ## Copy a live OmniWM file that replaced its link back into the repo for review
-	diff -u apps/omniwm/settings.toml ~/.config/omniwm/settings.toml && echo "no changes" || cp ~/.config/omniwm/settings.toml apps/omniwm/settings.toml
-	@echo "Review the diff above (git diff), then commit what you want to keep."
 
 zed-deploy: validate-zed ## Seed Zed with the shared repository settings
 	@set -eu; \

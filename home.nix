@@ -6,7 +6,6 @@
   ./modules/skhd.nix
   ./modules/laptop-check.nix
   ./modules/ghostty.nix
-  ./modules/omniwm.nix
   ./modules/zed.nix
   ./modules/claude.nix
   ./modules/macos-defaults.nix

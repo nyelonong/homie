@@ -12,11 +12,10 @@ import doctor  # noqa: E402
 
 
 HEALTHY_OUTPUT = {
-    ("omniwmctl", "ping"): "pong\n",
     ("launchctl", "list", doctor.SKHD_LABEL): '{\n\t"Label" = "x";\n\t"PID" = 98225;\n};\n',
     ("ioreg", "-l", "-w0"): '"IOConsoleLocked" = No\n',
     ("hidutil", "property", "--get", "UserKeyMapping"): (
-        "(\n        {\n        HIDKeyboardModifierMappingDst = 30064771181;\n"
+        "(\n        {\n        HIDKeyboardModifierMappingDst = 30064771300;\n"
         "        HIDKeyboardModifierMappingSrc = 30064771129;\n    }\n)\n"
     ),
 }
@@ -29,9 +28,6 @@ class DoctorTest(unittest.TestCase):
         root = Path(self._directory.name)
         self.home, self.repo = root / "home", root / "repo"
         self.private = self.home / "homie-private"
-        omniwm = '[general]\nsystemHyperTrigger = "Caps Lock"\n'
-        (self.repo / "apps/omniwm").mkdir(parents=True)
-        (self.repo / "apps/omniwm/settings.toml").write_text(omniwm)
         (self.repo / "config/rex").mkdir(parents=True)
         (self.repo / "config/rex/init.lua").write_text("-- rex\n")
         for target, source in doctor.live_files(self.repo):
@@ -57,28 +53,24 @@ class DoctorTest(unittest.TestCase):
         stuck = '"kCGSSessionSecureInputPID"=171\n'
         self.assertEqual(self.diagnose(**{"ioreg|-l|-w0": stuck})["secure-input"], "fail")
 
-    def test_missing_f18_remap_fails_only_when_caps_lock_hyper_is_enabled(self) -> None:
-        empty = "(\n)\n"
-        self.assertEqual(self.diagnose(**{"hidutil|property|--get|UserKeyMapping": empty})["caps-remap"], "fail")
+    def test_caps_lock_not_mapped_to_right_control_fails(self) -> None:
+        healthy = HEALTHY_OUTPUT[("hidutil", "property", "--get", "UserKeyMapping")]
+        for name, mapping in (("none", "(\n)\n"), ("f18", healthy.replace("30064771300", "30064771181"))):
+            with self.subTest(mapping=name):
+                statuses = self.diagnose(**{"hidutil|property|--get|UserKeyMapping": mapping})
+                self.assertEqual(statuses["caps-remap"], "fail")
 
-        (self.repo / "apps/omniwm/settings.toml").write_text('[general]\nsystemHyperTrigger = "None"\n')
-        self.assertEqual(self.diagnose(**{"hidutil|property|--get|UserKeyMapping": empty})["caps-remap"], "ok")
-
-    def test_stopped_services_fail(self) -> None:
-        statuses = self.diagnose(**{"omniwmctl|ping": "", f"launchctl|list|{doctor.SKHD_LABEL}": ""})
-        self.assertEqual((statuses["omniwm"], statuses["skhd"]), ("fail", "fail"))
+    def test_stopped_skhd_fails(self) -> None:
+        self.assertEqual(self.diagnose(**{f"launchctl|list|{doctor.SKHD_LABEL}": ""})["skhd"], "fail")
 
     def replace_link_with_file(self, target: str) -> None:
         live = self.home / target
         live.unlink()
         live.write_text("saved by the app\n")
 
-    def test_omniwm_and_zed_settings_replaced_by_the_app_warn(self) -> None:
-        for target in (".config/omniwm/settings.toml", ".config/zed/settings.json"):
-            with self.subTest(target=target):
-                self.setUp()
-                self.replace_link_with_file(target)
-                self.assertEqual(self.diagnose()["live-links"], "warn")
+    def test_zed_settings_replaced_by_the_app_warn(self) -> None:
+        self.replace_link_with_file(".config/zed/settings.json")
+        self.assertEqual(self.diagnose()["live-links"], "warn")
 
     def use_private_file(self) -> Path:
         files = {"zaki": [(".config/example/private.toml", "example/private.toml")]}

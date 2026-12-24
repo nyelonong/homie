@@ -15,14 +15,10 @@ make switch                     # PROFILE=zaki default
 # Install the GUI apps recorded in Brewfile (zaki profile only)
 make brew-bundle
 
-# Read-only check of OmniWM, skhd, Secure Input, the Caps Lock remap, and live links
+# Read-only check of skhd, Secure Input, the Caps Lock remap, and live links
 make doctor
 
-# OmniWM: live settings link into apps/omniwm; the app rewrites them on quit
-make omniwm-deploy              # stop app, restore repo file it overwrote, restart
-make omniwm-harvest             # fallback: copy a plain live file back into the repo
-
-# Live config links (Ghostty, Helix, Starship, Rex, skhd, OmniWM, Zed, Claude status line)
+# Live config links (Ghostty, Helix, Starship, Rex, skhd, Zed, Claude status line)
 make test-live-config           # link targets, checkout path, first-switch adoption
 
 # Claude Code: CLI, Galdr rules, rtk hook, status line, plugins
@@ -32,7 +28,7 @@ make claude
 make update
 
 # Repository gate
-make fmt                        # format every Nix file; validate OmniWM and Zed settings
+make fmt                        # format every Nix file; validate Zed settings
 make check                      # app settings, formatting, shell, bootstrap, profile, and live-link checks
 
 # Inspect outputs
@@ -54,7 +50,6 @@ The configuration has four layers:
    - **`modules/shell.nix`** owns shared Zsh aliases, zoxide, fzf, yazi, and Starship.
    - **`modules/skhd.nix`** owns skhd, `~/.skhdrc`, its launchd agent, the Caps Lock to Right Control remap, and reload activation for Darwin profiles.
    - **`modules/ghostty.nix`** owns the Ghostty live config link for Darwin profiles.
-   - **`modules/omniwm.nix`** owns the OmniWM settings live link for Darwin profiles.
    - **`modules/zed.nix`** owns Zed's settings: a live link by default, a link into the private checkout where `homie.zed.settings = "private"`.
    - **`modules/claude.nix`** owns `rtk` and the Claude Code status line link; `scripts/claude-setup.sh` owns the rest of the Claude setup. Global Claude rules belong to `~/Projects/personal/galdr`.
 
@@ -63,14 +58,14 @@ The configuration has four layers:
    - `windows.nix` owns WSL identity and home paths.
    Darwin-only behavior is gated by `pkgs.stdenv.hostPlatform.isDarwin`.
 
-4. **Configuration sources are separated by writer ownership.** `config/` mirrors paths below `~/.config`; `.gitconfig` and `.skhdrc` mirror files directly below `$HOME`. Files in `config/` and `.skhdrc` are live links into the checkout, so app edits land in the repository without a switch. `.gitconfig` stays a read-only store file. `apps/omniwm/settings.toml` and `apps/zed/settings.json` are live links on trial: those apps rewrite their own files, so their harvest targets stay as the fallback and `make doctor` warns if a link was replaced. Every profile links the shared Zed settings; `make validate-zed` keeps `agent_servers.pi-acp` out of it.
+4. **Configuration sources are separated by writer ownership.** `config/` mirrors paths below `~/.config`; `.gitconfig` and `.skhdrc` mirror files directly below `$HOME`. Files in `config/` and `.skhdrc` are live links into the checkout, so app edits land in the repository without a switch. `.gitconfig` stays a read-only store file. `apps/zed/settings.json` is a live link on trial: Zed rewrites its own file, so its harvest target stays as the fallback and `make doctor` warns if a link was replaced. Every profile links the shared Zed settings; `make validate-zed` keeps `agent_servers.pi-acp` out of it.
 
 `history/hosts/` contains inactive ByteDance and Tokopedia records. They preserve former-employer history and must not be imported into `flake.nix` or presented as supported profiles.
 
 ### Things worth knowing before editing
 
 - **Three package sources coexist by design.** Nix owns CLI tools; mise owns language runtimes; Brew owns macOS GUI applications and anything not suited to Nix. Do not move language runtimes into `home.packages` or CLI tools into Brew.
-- **`config/` follows target paths.** `config/starship.toml` is intentionally flat because its target is `~/.config/starship.toml`; Helix and Zed keymap use nested target directories. Settings the app rewrites itself, such as OmniWM and Zed, live under `apps/`.
+- **`config/` follows target paths.** `config/starship.toml` is intentionally flat because its target is `~/.config/starship.toml`; Helix and Zed keymap use nested target directories. Settings the app rewrites itself, such as Zed, live under `apps/`.
 - **Zed's shared settings must remain strict JSON without `agent_servers.pi-acp`.** `make validate-zed` checks `apps/zed/settings.json`; JSON comments and trailing commas are not supported.
 - **New config needs an explicit `homie.liveFiles` mapping.** Nothing links all of `config/` at once, allowing profile-specific files. Rex is mapped per file in `hosts/personal.nix`. Keep `scripts/doctor.py`'s `LIVE_FILES` in step.
 - **Check how an app saves before linking it.** An app that writes in place keeps the link; one that writes a temporary file and renames it replaces the link with a plain file. Apps that rewrite their own settings go under `apps/<tool>/` with harvest as a fallback; if `make doctor` shows the link keeps breaking, turn that app back into a seed.

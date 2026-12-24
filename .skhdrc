@@ -1,14 +1,12 @@
 # better-mac hotkey layer (starter) — cmd+alt combos to avoid shadowing
 # in-app shortcuts. Reloads automatically on every `make switch`.
 
-# Each chord lands you in the app's home workspace (W1 zed and rex,
-# W2 browser, W3 chats); omniwmctl needs the absolute path under launchd.
-cmd + alt - z : open -a Zed; /opt/homebrew/bin/omniwmctl command switch-workspace 1
-cmd + alt - b : open -a Arc; /opt/homebrew/bin/omniwmctl command switch-workspace 2
-cmd + alt - t : open -a Rex; /opt/homebrew/bin/omniwmctl command switch-workspace 1
-cmd + alt - s : open -a Slack; /opt/homebrew/bin/omniwmctl command switch-workspace 3
-cmd + alt - m : open -a Telegram; /opt/homebrew/bin/omniwmctl command switch-workspace 3
-cmd + alt - w : open -a WhatsApp; /opt/homebrew/bin/omniwmctl command switch-workspace 3
+cmd + alt - z : open -a Zed
+cmd + alt - b : open -a Arc
+cmd + alt - t : open -a Rex
+cmd + alt - s : open -a Slack
+cmd + alt - m : open -a Telegram
+cmd + alt - w : open -a WhatsApp
 
 # skhd has no Caps Lock modifier, so modules/skhd.nix remaps it to rctrl.
 # macOS's own ctrl+number shortcuts skip fullscreen Spaces.
@@ -18,8 +16,3 @@ rctrl - 3 : open -a Slack
 rctrl - 4 : open -a LarkSuite
 rctrl - 5 : open -a Telegram
 rctrl - 6 : open -a Obsidian
-
-cmd + alt + shift - left  : workspace=$(/opt/homebrew/bin/omniwmctl query active-workspace --format json | /usr/bin/jq -r '.result.payload.workspace.rawName // empty'); test -z "$workspace" || /opt/homebrew/bin/omniwmctl workspace move-to-monitor "$workspace" left --force
-cmd + alt + shift - right : workspace=$(/opt/homebrew/bin/omniwmctl query active-workspace --format json | /usr/bin/jq -r '.result.payload.workspace.rawName // empty'); test -z "$workspace" || /opt/homebrew/bin/omniwmctl workspace move-to-monitor "$workspace" right --force
-cmd + alt + shift - up    : workspace=$(/opt/homebrew/bin/omniwmctl query active-workspace --format json | /usr/bin/jq -r '.result.payload.workspace.rawName // empty'); test -z "$workspace" || /opt/homebrew/bin/omniwmctl workspace move-to-monitor "$workspace" up --force
-cmd + alt + shift - down  : workspace=$(/opt/homebrew/bin/omniwmctl query active-workspace --format json | /usr/bin/jq -r '.result.payload.workspace.rawName // empty'); test -z "$workspace" || /opt/homebrew/bin/omniwmctl workspace move-to-monitor "$workspace" down --force

@@ -11,7 +11,6 @@ REPO_ROOT = Path(__file__).resolve().parent.parent
 DARWIN_ONLY = {
     ".config/ghostty/config",
     ".skhdrc",
-    ".config/omniwm/settings.toml",
 }
 ZED_SETTINGS = ".config/zed/settings.json"
 SHARED = {

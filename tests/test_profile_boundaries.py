@@ -137,18 +137,6 @@ class ProfileBoundaryTest(unittest.TestCase):
                 self.config_has("zaki@windows", "home.file", ".config/ghostty/config")
             )
 
-    def test_omniwm_live_link_belongs_to_darwin_profiles(self) -> None:
-        for profile in ("zaki",):
-            with self.subTest(profile=profile):
-                self.assertTrue(
-                    self.config_has(profile, "home.file", ".config/omniwm/settings.toml")
-                )
-
-        with self.subTest(profile="zaki@windows"):
-            self.assertFalse(
-                self.config_has("zaki@windows", "home.file", ".config/omniwm/settings.toml")
-            )
-
     def test_every_profile_links_the_shared_zed_settings(self) -> None:
         for profile in ("zaki", "zaki@windows"):
             with self.subTest(profile=profile):

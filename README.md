@@ -52,7 +52,6 @@ flowchart LR
     S["modules/shell.nix"] --> H
     K["modules/skhd.nix<br/>Darwin only"] --> H
     G["modules/ghostty.nix<br/>Darwin only"] --> H
-    A["modules/omniwm.nix<br/>Darwin only"] --> H
     Z["modules/zed.nix"] --> H
     C["modules/claude.nix"] --> H
     M["modules/macos-defaults.nix<br/>Darwin only"] --> H
@@ -62,7 +61,7 @@ flowchart LR
 ```
 
 `flake.nix` combines the shared module list from `home.nix` with one active host module.
-The shared skhd, Ghostty, OmniWM, and macOS defaults modules activate only for Darwin
+The shared skhd, Ghostty, and macOS defaults modules activate only for Darwin
 profiles; profile-specific behavior stays in `hosts/`. The flake also exposes locked Home
 Manager and mise apps used by bootstrap and the Make targets.
 
@@ -71,8 +70,7 @@ flat: Starship reads `~/.config/starship.toml`, while Helix and Zed keymap read 
 inside their own directories. Files in `config/`, `.skhdrc`, and the app settings in `apps/`
 are **live links**: the file in `~` points straight at the file in `~/homie`, so an edit made
 in the app is already a change in this repository. `apps/` holds settings that the app
-rewrites itself (OmniWM, Zed settings); their links are a trial, with harvest kept as the
-fallback.
+rewrites itself (Zed settings); that link is a trial, with harvest kept as the fallback.
 
 ## Fresh machine
 
@@ -107,19 +105,6 @@ make check     # run format, shell, bootstrap, profile-boundary, and app checks
 make help      # list all targets
 ```
 
-OmniWM rewrites its settings file on quit. Its live file links into `apps/omniwm/`, so GUI
-changes land in the repository. After editing that file by hand, run `make omniwm-deploy`: it
-stops OmniWM, puts your edits back after OmniWM writes its old state on quit, and restarts it.
-If OmniWM ever replaces the link with a plain file, `make omniwm-harvest` copies it back.
-
-### OmniWM workspaces and monitors
-
-The settings keep workspaces 1–3 assigned to OmniWM's native `secondary` display and
-workspaces 4–5 assigned to `main`, preserving the laptop-only fallback. Move the
-active workspace between monitors with `cmd+alt+shift+arrow` (skhd → `omniwmctl
-workspace move-to-monitor`); placement is manual and authoritative — there is no
-runtime routing agent that could override it.
-
 Zed's settings file links into `apps/zed/settings.json` on every profile. `make validate-zed`
 and `make zed-harvest` reject `agent_servers.pi-acp`, so work agent settings never enter the
 shared file. A switch never overwrites a plain file that differs from the repo; it stops and
@@ -128,7 +113,7 @@ says so. If Zed replaces the link with a plain file, harvest it back with
 
 ### Live config links
 
-Ghostty, Helix, Starship, Rex, skhd, OmniWM, Zed, and the Claude Code status line read files
+Ghostty, Helix, Starship, Rex, skhd, Zed, and the Claude Code status line read files
 that link into `~/homie`. Edit them from the app or from `~` and the change shows up in `git diff`; no
 `make switch` or harvest is needed. Reload the app as usual (Ghostty: `Cmd+Shift+,`).
 
@@ -175,7 +160,6 @@ modules/skhd.nix     shared Darwin skhd configuration and launchd lifecycle
 modules/laptop-check.nix  hourly macOS notification for high swap or low disk space
 modules/ghostty.nix  shared Darwin Ghostty live config link
 modules/macos-defaults.nix  shared Darwin system defaults (dark mode, Dock, menu bar clock)
-modules/omniwm.nix   shared Darwin OmniWM live settings link
 modules/zed.nix      Zed settings: link into this repo or the private checkout
 modules/claude.nix   Claude Code status line link and rtk
 hosts/               active per-machine identity, packages, and overrides
@@ -183,7 +167,6 @@ history/hosts/       inactive former-employer configuration records
 config/              mirrors ~/.config as live links (starship, helix, Zed keymap,
                      Ghostty, Rex)
 claude/              Claude Code status line (live link)
-apps/omniwm/         OmniWM settings (live link, app rewrites it)
 apps/zed/            Zed settings (live link on every profile)
 scripts/, tests/     validation and behavior regressions
 .gitconfig           → ~/.gitconfig
