@@ -29,13 +29,13 @@ make update
 
 # Repository gate
 make fmt                        # format every Nix file; validate Zed settings
-make check                      # app settings, formatting, shell, bootstrap, profile, and live-link checks
+make check                      # secrets, app settings, formatting, shell, bootstrap, profile, and live-link checks
 
 # Inspect outputs
 nix flake show
 ```
 
-Validation = `make check`, the relevant native activation package builds, `make switch` succeeds, and the resulting shell behaves. CI builds both active profiles on their native platforms.
+Validation = `make check`, the relevant native activation package builds, `make switch` succeeds, and the resulting shell behaves.
 
 ## Architecture
 
@@ -49,6 +49,8 @@ The configuration has four layers:
    - **`modules/runtimes.nix`** owns direnv, mise integration, and global runtime pins.
    - **`modules/shell.nix`** owns shared Zsh aliases, zoxide, fzf, yazi, and Starship.
    - **`modules/skhd.nix`** owns skhd, `~/.skhdrc`, its launchd agent, the Caps Lock to Right Control remap, and reload activation for Darwin profiles.
+   - **`modules/macos-defaults.nix`** owns macOS system defaults, including the locked Dock and its app list. The Dock reads them when it starts, so run `killall Dock` after a switch that changes them.
+   - **`modules/laptop-check.nix`** owns the hourly macOS notification for high swap or low disk space.
    - **`modules/ghostty.nix`** owns the Ghostty live config link for Darwin profiles.
    - **`modules/zed.nix`** owns Zed's settings: a live link by default, a link into the private checkout where `homie.zed.settings = "private"`.
    - **`modules/claude.nix`** owns `rtk` and the Claude Code status line link; `scripts/claude-setup.sh` owns the rest of the Claude setup. Global Claude rules belong to `~/Projects/personal/galdr`.
@@ -69,7 +71,10 @@ The configuration has four layers:
 - **Zed's shared settings must remain strict JSON without `agent_servers.pi-acp`.** `make validate-zed` checks `apps/zed/settings.json`; JSON comments and trailing commas are not supported.
 - **New config needs an explicit `homie.liveFiles` mapping.** Nothing links all of `config/` at once, allowing profile-specific files. Rex is mapped per file in `hosts/personal.nix`. Keep `scripts/doctor.py`'s `LIVE_FILES` in step.
 - **Check how an app saves before linking it.** An app that writes in place keeps the link; one that writes a temporary file and renames it replaces the link with a plain file. Apps that rewrite their own settings go under `apps/<tool>/` with harvest as a fallback; if `make doctor` shows the link keeps breaking, turn that app back into a seed.
-- **Work or sensitive values never enter this public repository.** Put such files in the private checkout through `homie.privateFiles`, and keep `scripts/doctor.py`'s private list in step.
+- **Machine-only additions have their own files.** `~/.zshrc.local` and `~/.config/rex/local.lua` load when they exist and stay outside this repository.
+- **`make zed-harvest` copies Zed's settings back** when Zed has replaced its live link with a plain file.
+- **`make claude` needs a Galdr checkout** at `~/Projects/personal/galdr` or at `GALDR_DIR`. Run it after `make switch`, which installs `rtk`.
+- **Work or sensitive values never enter this public repository.** `make scan-secrets` finds credentials, but not private names or addresses. Put such files in the private checkout through `homie.privateFiles`, and keep `scripts/doctor.py`'s private list in step.
 - **Runtime pins live in `modules/runtimes.nix`.** After changing one, run `make switch` and `mise install`. Projects may still override pins with `mise.toml` or `.tool-versions`.
 - **`NIXPKGS_ALLOW_UNFREE=1`**, `GOPATH`, `GOBIN`, and the mise shim fallback live in `modules/base.nix`. The shim path is required by non-interactive shells, editors, hooks, and launchd.
 - **Shell aliases live in `modules/shell.nix`.** They depend on their corresponding packages in `modules/base.nix`.
