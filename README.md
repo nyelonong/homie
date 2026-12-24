@@ -17,10 +17,10 @@ A new machine needs nothing else first. The script installs Nix, clones this rep
 `~/homie`, creates an SSH key if there is none, applies the profile and installs the language
 runtimes. It is safe to run again: it never discards local work.
 
-| Profile        | Machine     |
-| -------------- | ----------- |
-| `zaki`         | Mac (ARM)   |
-| `zaki@windows` | WSL2 (x86)  |
+| Profile | Machine    |
+| ------- | ---------- |
+| `mac`   | Mac (ARM)  |
+| `wsl`   | WSL2 (x86) |
 
 ## Use
 
@@ -44,8 +44,8 @@ make help      # list the rest
 - **A warning before the laptop slows down**, from an hourly check of swap and disk space. See
   [`modules/laptop-check.nix`](modules/laptop-check.nix).
 
-To use it yourself, fork it, then change the user names in [`hosts/`](hosts/) and
-[`flake.nix`](flake.nix), and the repository address in [`bootstrap.sh`](bootstrap.sh).
+To use it yourself, fork it, then change the user names in [`hosts/`](hosts/) and the
+repository address in [`bootstrap.sh`](bootstrap.sh).
 
 [`AGENTS.md`](AGENTS.md) explains the structure and the rules for changing it.
 

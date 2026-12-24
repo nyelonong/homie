@@ -123,7 +123,7 @@ touch "$key" "$key.pub"
         self.assertNotIn("home-manager", self.commands())
 
     def test_rejects_profile_incompatible_with_platform_before_checkout(self) -> None:
-        result = self.run_bootstrap(PROFILE="zaki@windows")
+        result = self.run_bootstrap(PROFILE="wsl")
 
         self.assertNotEqual(result.returncode, 0)
         self.assertIn("not supported on Darwin", result.stderr)
@@ -181,7 +181,7 @@ touch "$key" "$key.pub"
         self.assertEqual(result.returncode, 0, result.stderr)
         commands = self.commands()
         self.assertIn(
-            f"nix\trun\t{repo}#home-manager\t--\tswitch\t--flake\t{repo}#zaki",
+            f"nix\trun\t{repo}#home-manager\t--\tswitch\t--flake\t{repo}#mac",
             commands,
         )
         self.assertIn(f"nix\trun\t{repo}#mise\t--\tinstall\t--yes", commands)
@@ -210,7 +210,7 @@ touch "$key" "$key.pub"
         )
 
         self.assertEqual(result.returncode, 0, result.stderr)
-        self.assertIn(f"--flake\t{repo}#zaki@windows", self.commands())
+        self.assertIn(f"--flake\t{repo}#wsl", self.commands())
 
 
 if __name__ == "__main__":

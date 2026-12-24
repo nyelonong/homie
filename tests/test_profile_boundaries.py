@@ -36,19 +36,19 @@ class ProfileBoundaryTest(unittest.TestCase):
         )
         return set(json.loads(result.stdout))
 
-    def test_kubernetes_tools_belong_to_personal(self) -> None:
+    def test_kubernetes_tools_belong_to_the_mac(self) -> None:
         tools = {"kubectl", "mongosh"}
 
-        with self.subTest(profile="zaki"):
-            self.assertLessEqual(tools, self.package_names("zaki"))
-            self.assertTrue(self.config_has("zaki", "programs.zsh.shellAliases", "kgp"))
+        with self.subTest(profile="mac"):
+            self.assertLessEqual(tools, self.package_names("mac"))
+            self.assertTrue(self.config_has("mac", "programs.zsh.shellAliases", "kgp"))
 
-        with self.subTest(profile="zaki@windows"):
-            self.assertFalse(tools & self.package_names("zaki@windows"))
-            self.assertFalse(self.config_has("zaki@windows", "programs.zsh.shellAliases", "kgp"))
+        with self.subTest(profile="wsl"):
+            self.assertFalse(tools & self.package_names("wsl"))
+            self.assertFalse(self.config_has("wsl", "programs.zsh.shellAliases", "kgp"))
 
     def test_every_profile_has_rtk_for_the_claude_hook(self) -> None:
-        for profile in ("zaki", "zaki@windows"):
+        for profile in ("mac", "wsl"):
             with self.subTest(profile=profile):
                 self.assertIn("rtk", self.package_names(profile))
 
@@ -86,7 +86,7 @@ class ProfileBoundaryTest(unittest.TestCase):
             "com.apple.menuextra.clock": {"ShowDate": 1, "ShowDayOfWeek": True},
         }
 
-        for profile in ("zaki", "zaki@windows"):
+        for profile in ("mac", "wsl"):
             with self.subTest(profile=profile):
                 result = subprocess.run(
                     ["nix", "eval", "--json", f'.#homeConfigurations."{profile}".config.targets.darwin.defaults'],
@@ -100,10 +100,10 @@ class ProfileBoundaryTest(unittest.TestCase):
                     for domain, keys in json.loads(result.stdout).items()
                 }
                 defaults = {domain: keys for domain, keys in set_values.items() if keys}
-                self.assertEqual(defaults, {} if profile == "zaki@windows" else expected)
+                self.assertEqual(defaults, {} if profile == "wsl" else expected)
 
     def test_org_go_variables_belong_only_to_the_mac(self) -> None:
-        for profile, expected in (("zaki", True), ("zaki@windows", False)):
+        for profile, expected in (("mac", True), ("wsl", False)):
             for name in ("GOPRIVATE", "GONOSUMDB"):
                 with self.subTest(profile=profile, name=name):
                     self.assertEqual(
@@ -118,27 +118,27 @@ class ProfileBoundaryTest(unittest.TestCase):
             ("home.file", ".skhdrc"),
         )
 
-        for profile in ("zaki",):
+        for profile in ("mac",):
             for path, name in boundaries:
                 with self.subTest(profile=profile, path=path, name=name):
                     self.assertTrue(self.config_has(profile, path, name))
 
         for path, name in boundaries:
-            with self.subTest(profile="zaki@windows", path=path, name=name):
-                self.assertFalse(self.config_has("zaki@windows", path, name))
+            with self.subTest(profile="wsl", path=path, name=name):
+                self.assertFalse(self.config_has("wsl", path, name))
 
     def test_ghostty_live_link_belongs_to_darwin_profiles(self) -> None:
-        for profile in ("zaki",):
+        for profile in ("mac",):
             with self.subTest(profile=profile):
                 self.assertTrue(self.config_has(profile, "home.file", ".config/ghostty/config"))
 
-        with self.subTest(profile="zaki@windows"):
+        with self.subTest(profile="wsl"):
             self.assertFalse(
-                self.config_has("zaki@windows", "home.file", ".config/ghostty/config")
+                self.config_has("wsl", "home.file", ".config/ghostty/config")
             )
 
     def test_every_profile_links_the_shared_zed_settings(self) -> None:
-        for profile in ("zaki", "zaki@windows"):
+        for profile in ("mac", "wsl"):
             with self.subTest(profile=profile):
                 self.assertTrue(
                     self.config_has(profile, "homie.liveFiles", ".config/zed/settings.json")

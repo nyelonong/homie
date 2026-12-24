@@ -1,4 +1,4 @@
-# zaki profile only. Brew keeps GUI apps and tools Nix trails behind on.
+# mac profile only. Brew keeps GUI apps and tools Nix trails behind on.
 cask "dbx"
 cask "gcloud-cli"
 cask "ghostty"

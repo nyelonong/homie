@@ -50,12 +50,12 @@ def caps_lock_remapped(hidutil_output: str) -> bool:
     return False
 
 
-def live_files(repo: Path, profile: str = "zaki") -> list[tuple[str, str]]:
+def live_files(repo: Path, profile: str = "mac") -> list[tuple[str, str]]:
     rex = sorted(path.name for path in (repo / "config/rex").glob("*") if path.is_file())
     return [*LIVE_FILES, ZED_SETTINGS, *((f".config/rex/{name}", f"config/rex/{name}") for name in rex)]
 
 
-def private_files(profile: str = "zaki") -> list[tuple[str, str]]:
+def private_files(profile: str = "mac") -> list[tuple[str, str]]:
     return PRIVATE_FILES.get(profile, [])
 
 
@@ -64,7 +64,7 @@ def linked_into(live: Path, source: Path) -> bool:
 
 
 def check_stack(
-    home: Path, repo: Path, runner=run, profile: str = "zaki", private_repo: Path | None = None
+    home: Path, repo: Path, runner=run, profile: str = "mac", private_repo: Path | None = None
 ) -> list[tuple[str, str, str]]:
     results: list[tuple[str, str, str]] = []
     private_repo = private_repo or home / "homie-private"
@@ -132,7 +132,7 @@ def check_stack(
 
 
 def main() -> int:
-    profile = sys.argv[1] if len(sys.argv) > 1 else "zaki"
+    profile = sys.argv[1] if len(sys.argv) > 1 else "mac"
     results = check_stack(Path.home(), REPO_ROOT, profile=profile)
     for status, name, detail in results:
         print(f"{status.upper():5} {name:14} {detail}")

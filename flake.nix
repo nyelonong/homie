@@ -49,13 +49,13 @@
 
       homeConfigurations = {
         # personal mac, also used for work
-        "zaki" = mkHome "aarch64-darwin" [
-          ./hosts/personal.nix
+        mac = mkHome "aarch64-darwin" [
+          ./hosts/mac.nix
           {
             programs.zsh.shellAliases.claude-personal = ''CLAUDE_CONFIG_DIR="$HOME/.claude-personal" command claude'';
           }
         ];
-        "zaki@windows" = mkHome "x86_64-linux" [ ./hosts/windows.nix ]; # WSL2 on Windows
+        wsl = mkHome "x86_64-linux" [ ./hosts/wsl.nix ];
       };
     };
 }

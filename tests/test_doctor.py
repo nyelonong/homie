@@ -39,7 +39,7 @@ class DoctorTest(unittest.TestCase):
             live.parent.mkdir(parents=True, exist_ok=True)
             live.symlink_to(repo_file)
 
-    def diagnose(self, profile: str = "zaki", **overrides: str) -> dict[str, str]:
+    def diagnose(self, profile: str = "mac", **overrides: str) -> dict[str, str]:
         output = {**HEALTHY_OUTPUT, **{tuple(key.split("|")): value for key, value in overrides.items()}}
         results = doctor.check_stack(
             self.home, self.repo, runner=lambda *command: output.get(command, ""), profile=profile
@@ -73,7 +73,7 @@ class DoctorTest(unittest.TestCase):
         self.assertEqual(self.diagnose()["live-links"], "warn")
 
     def use_private_file(self) -> Path:
-        files = {"zaki": [(".config/example/private.toml", "example/private.toml")]}
+        files = {"mac": [(".config/example/private.toml", "example/private.toml")]}
         patcher = mock.patch.object(doctor, "PRIVATE_FILES", files)
         patcher.start()
         self.addCleanup(patcher.stop)
@@ -88,7 +88,7 @@ class DoctorTest(unittest.TestCase):
     def test_private_files_link_into_the_private_checkout(self) -> None:
         self.use_private_file()
         self.assertEqual(self.diagnose()["private-links"], "ok")
-        self.assertNotIn("private-links", self.diagnose("zaki@windows"))
+        self.assertNotIn("private-links", self.diagnose("wsl"))
 
     def test_private_file_replaced_by_the_app_warns(self) -> None:
         self.use_private_file()

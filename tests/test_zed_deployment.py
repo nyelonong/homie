@@ -23,14 +23,14 @@ class ZedDeploymentTest(unittest.TestCase):
             live.parent.mkdir(parents=True)
             live.symlink_to(target)
 
-            result = self.run_make("zed-deploy", home, "zaki")
+            result = self.run_make("zed-deploy", home, "mac")
 
             self.assertIn("nothing to deploy", result.stdout)
             self.assertTrue(live.is_symlink())
             self.assertEqual(target.read_text(), '{"ui_font_size": 18}\n')
 
     def test_deploy_uses_the_shared_seed_for_every_profile(self) -> None:
-        for profile in ("zaki", "zaki@windows"):
+        for profile in ("mac", "wsl"):
             with self.subTest(profile=profile), tempfile.TemporaryDirectory() as directory:
                 home = Path(directory)
 
@@ -50,7 +50,7 @@ class ZedDeploymentTest(unittest.TestCase):
             live.parent.mkdir(parents=True)
             live.write_text('{"ui_font_size": 18}\n')
 
-            self.run_make("zed-harvest", home, "zaki", checkout)
+            self.run_make("zed-harvest", home, "mac", checkout)
 
             self.assertEqual(
                 json.loads((checkout / "apps/zed/settings.json").read_text()),
@@ -58,7 +58,7 @@ class ZedDeploymentTest(unittest.TestCase):
             )
 
     def test_harvest_rejects_the_work_subtree_for_every_profile(self) -> None:
-        for profile in ("zaki", "zaki@windows"):
+        for profile in ("mac", "wsl"):
             with self.subTest(profile=profile), tempfile.TemporaryDirectory() as directory:
                 root = Path(directory)
                 checkout = root / "checkout"
@@ -88,7 +88,7 @@ class ZedDeploymentTest(unittest.TestCase):
             "ui_font_size": 18,
             "agent_servers": {"other-agent": {"type": "registry"}},
         }
-        for profile in ("zaki", "zaki@windows"):
+        for profile in ("mac", "wsl"):
             with self.subTest(profile=profile), tempfile.TemporaryDirectory() as directory:
                 root = Path(directory)
                 checkout = root / "checkout"
@@ -117,13 +117,13 @@ class ZedDeploymentTest(unittest.TestCase):
             live.write_text("not json\n")
             before_shared = (checkout / "apps/zed/settings.json").read_bytes()
 
-            result = self.run_make("zed-harvest", home, "zaki", checkout, check=False)
+            result = self.run_make("zed-harvest", home, "mac", checkout, check=False)
 
             self.assertNotEqual(result.returncode, 0)
             self.assertEqual((checkout / "apps/zed/settings.json").read_bytes(), before_shared)
 
     def test_harvest_rejects_multiple_json_documents_without_changing_seed(self) -> None:
-        for profile in ("zaki", "zaki@windows"):
+        for profile in ("mac", "wsl"):
             with self.subTest(profile=profile), tempfile.TemporaryDirectory() as directory:
                 root = Path(directory)
                 checkout = root / "checkout"
@@ -171,7 +171,7 @@ class ZedDeploymentTest(unittest.TestCase):
             wrapper.chmod(0o755)
 
             subprocess.run(
-                ["make", "zed-harvest", "PROFILE=zaki"],
+                ["make", "zed-harvest", "PROFILE=mac"],
                 cwd=checkout,
                 env={**os.environ, "HOME": str(home), "PATH": f"{bin_directory}:{os.environ['PATH']}"},
                 check=True,

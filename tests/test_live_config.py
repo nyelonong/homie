@@ -43,7 +43,7 @@ def nix_build(attribute: str) -> str:
 
 
 # Nix can build only the profile of this platform, and Home Manager activates with that profile's bash.
-NATIVE, NATIVE_HOME = ("zaki", "/Users/zaki") if sys.platform == "darwin" else ("zaki@windows", "/home/zaki")
+NATIVE, NATIVE_HOME = ("mac", "/Users/zaki") if sys.platform == "darwin" else ("wsl", "/home/zaki")
 
 
 def activation_bash() -> str:
@@ -57,33 +57,33 @@ class LiveConfigTest(unittest.TestCase):
     def test_profiles_link_the_expected_files(self) -> None:
         rex = {f".config/rex/{path.name}" for path in (REPO_ROOT / "config/rex").iterdir() if path.is_file()}
         expected = {
-            "zaki": SHARED | DARWIN_ONLY | rex | {ZED_SETTINGS},
-            "zaki@windows": SHARED | {ZED_SETTINGS},
+            "mac": SHARED | DARWIN_ONLY | rex | {ZED_SETTINGS},
+            "wsl": SHARED | {ZED_SETTINGS},
         }
         for profile, targets in expected.items():
             with self.subTest(profile=profile):
                 self.assertEqual(set(self.live_files(profile)), targets)
 
     def test_every_linked_file_exists_in_the_repository(self) -> None:
-        for profile in ("zaki", "zaki@windows"):
+        for profile in ("mac", "wsl"):
             for target, source in self.live_files(profile).items():
                 with self.subTest(profile=profile, target=target):
                     self.assertTrue((REPO_ROOT / source).is_file(), source)
 
     def test_checkout_defaults_to_homie_in_home(self) -> None:
-        for profile, home in (("zaki", "/Users/zaki"), ("zaki@windows", "/home/zaki")):
+        for profile, home in (("mac", "/Users/zaki"), ("wsl", "/home/zaki")):
             with self.subTest(profile=profile):
                 checkout = nix_eval(f'"{profile}".config.homie.checkout', "--raw")
                 self.assertEqual(checkout, f"{home}/homie")
 
     def test_no_profile_links_private_files_today(self) -> None:
-        for profile in ("zaki", "zaki@windows"):
+        for profile in ("mac", "wsl"):
             with self.subTest(profile=profile):
                 private = json.loads(nix_eval(f'"{profile}".config.homie.privateFiles', "--json"))
                 self.assertEqual(private, {})
 
     def test_private_checkout_defaults_to_homie_private_in_home(self) -> None:
-        checkout = nix_eval('"zaki".config.homie.privateCheckout', "--raw")
+        checkout = nix_eval('"mac".config.homie.privateCheckout', "--raw")
         self.assertEqual(checkout, "/Users/zaki/homie-private")
 
     def test_public_repository_holds_no_private_file(self) -> None:
@@ -101,7 +101,7 @@ class AdoptionTest(unittest.TestCase):
     @classmethod
     def setUpClass(cls) -> None:
         cls.bash = activation_bash()
-        cls.snippet = nix_eval('"zaki".config.home.activation.adoptLiveFiles.data', "--raw")
+        cls.snippet = nix_eval('"mac".config.home.activation.adoptLiveFiles.data', "--raw")
 
     def setUp(self) -> None:
         directory = tempfile.TemporaryDirectory()
@@ -179,7 +179,7 @@ class PrivateAdoptionTest(unittest.TestCase):
                 "--raw",
                 "--expr",
                 "let flake = builtins.getFlake (toString ./.); "
-                'home = flake.homeConfigurations."zaki".extendModules '
+                'home = flake.homeConfigurations."mac".extendModules '
                 '{ modules = [ { homie.zed.settings = "private"; } ]; }; '
                 "in home.config.home.activation.adoptLiveFiles.data",
             ],

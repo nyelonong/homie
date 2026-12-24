@@ -37,13 +37,13 @@ esac
 
 if [ -z "${PROFILE:-}" ]; then
   if [ "$os" = "Linux" ]; then
-    PROFILE="zaki@windows"
+    PROFILE="wsl"
   else
-    PROFILE="zaki"
+    PROFILE="mac"
   fi
 fi
 case "$os:$PROFILE" in
-  Darwin:zaki | Linux:zaki@windows) ;;
+  Darwin:mac | Linux:wsl) ;;
   *) die "profile $PROFILE is not supported on $os" ;;
 esac
 

@@ -2,10 +2,10 @@
 .PHONY: scan-secrets validate-zed zed-deploy zed-harvest
 .PHONY: test-profiles test-bootstrap test-live-config test-zed test-doctor test-laptop-check test-claude claude
 
-PROFILE ?= zaki
+PROFILE ?= mac
 NIX_FILES := $(wildcard $(shell git ls-files --cached --others --exclude-standard -- '*.nix'))
 
-switch: ## Apply config for PROFILE (default: zaki)
+switch: ## Apply config for PROFILE (default: mac)
 	nix run .#home-manager -- switch --flake .#$(PROFILE)
 
 claude: ## Install Claude Code with its rules, hooks, status line, and plugins
@@ -69,7 +69,7 @@ clean: ## Remove the result symlink
 zed-deploy: validate-zed ## Seed Zed with the shared repository settings
 	@set -eu; \
 	case "$(PROFILE)" in \
-	  zaki|zaki@windows) seed=apps/zed/settings.json ;; \
+	  mac|wsl) seed=apps/zed/settings.json ;; \
 	  *) echo "unsupported PROFILE=$(PROFILE)" >&2; exit 2 ;; \
 	esac; \
 	live="$$HOME/.config/zed/settings.json"; \
@@ -87,7 +87,7 @@ zed-harvest: validate-zed ## Pull live Zed settings back into the shared reposit
 	live="$$HOME/.config/zed/settings.json"; \
 	if [ ! -f "$$live" ]; then echo "missing Zed settings: $$live" >&2; exit 1; fi; \
 	case "$(PROFILE)" in \
-	  zaki|zaki@windows) ;; \
+	  mac|wsl) ;; \
 	  *) echo "unsupported PROFILE=$(PROFILE)" >&2; exit 2 ;; \
 	esac; \
 	tmp="$$(mktemp apps/zed/settings.json.tmp.XXXXXX)"; \
