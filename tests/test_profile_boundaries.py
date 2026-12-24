@@ -86,6 +86,7 @@ class ProfileBoundaryTest(unittest.TestCase):
     def test_skhd_belongs_to_darwin_profiles(self) -> None:
         boundaries = (
             ("launchd.agents", "skhd"),
+            ("launchd.agents", "caps-lock-control"),
             ("home.activation", "reloadSkhd"),
             ("home.file", ".skhdrc"),
         )

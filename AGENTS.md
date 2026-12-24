@@ -52,7 +52,7 @@ The configuration has four layers:
    - **`modules/base.nix`** owns shared CLI packages, `GOPATH`/`GOBIN`, session PATH, fonts, XDG enablement, and shared live config files. Add CLI tools here. Add a `homie.liveFiles` entry when adding a file under `config/`.
    - **`modules/runtimes.nix`** owns direnv, mise integration, and global runtime pins.
    - **`modules/shell.nix`** owns shared Zsh aliases, zoxide, fzf, yazi, and Starship.
-   - **`modules/skhd.nix`** owns skhd, `~/.skhdrc`, its launchd agent, and reload activation for Darwin profiles.
+   - **`modules/skhd.nix`** owns skhd, `~/.skhdrc`, its launchd agent, the Caps Lock to Right Control remap, and reload activation for Darwin profiles.
    - **`modules/ghostty.nix`** owns the Ghostty live config link for Darwin profiles.
    - **`modules/omniwm.nix`** owns the OmniWM settings live link for Darwin profiles.
    - **`modules/zed.nix`** owns Zed's settings: a live link by default, a link into the private checkout where `homie.zed.settings = "private"`.
