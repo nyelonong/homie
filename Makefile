@@ -58,7 +58,7 @@ check: validate-omniwm validate-zed test-omniwm test-zed test-live-config test-d
 	sh -n bootstrap.sh
 	sh -n scripts/claude-setup.sh
 	bash -n claude/statusline-command.sh
-	nix run nixpkgs#shellcheck -- bootstrap.sh scripts/claude-setup.sh
+	nix run --inputs-from . nixpkgs#shellcheck -- bootstrap.sh scripts/claude-setup.sh
 
 show: ## Inspect the flake outputs
 	nix flake show
