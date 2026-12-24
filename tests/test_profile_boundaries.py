@@ -55,7 +55,34 @@ class ProfileBoundaryTest(unittest.TestCase):
     def test_macos_defaults_belong_to_darwin_profiles(self) -> None:
         expected = {
             "NSGlobalDomain": {"AppleInterfaceStyle": "Dark", "_HIHideMenuBar": False},
-            "com.apple.dock": {"autohide": True},
+            "com.apple.dock": {
+                "autohide": True,
+                "contents-immutable": True,
+                "mru-spaces": False,
+                "show-recents": False,
+                "persistent-apps": [
+                    {
+                        "tile-type": "file-tile",
+                        "tile-data": {
+                            "file-data": {
+                                "_CFURLString": f"/Applications/{app}.app/",
+                                "_CFURLStringType": 0,
+                            }
+                        },
+                    }
+                    for app in (
+                        "Dia",
+                        "Rex",
+                        "Zed",
+                        "Slack",
+                        "LarkSuite",
+                        "WhatsApp",
+                        "Telegram",
+                        "Obsidian",
+                        "Claude Duet",
+                    )
+                ],
+            },
             "com.apple.menuextra.clock": {"ShowDate": 1, "ShowDayOfWeek": True},
         }
 
