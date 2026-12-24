@@ -3,6 +3,10 @@
 	email = zaki.afrani@gmail.com
 [url "git@github.com:"]
 	insteadOf = https://github.com/
+[pull]
+	ff = only
+[rerere]
+	enabled = true
 [merge]
 	conflictstyle = zdiff3
 [alias]
