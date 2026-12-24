@@ -2,6 +2,7 @@
 cask "dbx"
 cask "gcloud-cli"
 cask "ghostty"
+cask "keepingyouawake"
 cask "omniwm"
 
 tap "stripe/stripe-cli"
