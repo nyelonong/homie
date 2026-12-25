@@ -97,13 +97,6 @@ IFS=$'\x1f' read -r model effort used_pct five five_resets week week_resets < <(
    .rate_limits.five_hour.used_percentage, (.rate_limits.five_hour.resets_at | ep),
    .rate_limits.seven_day.used_percentage, (.rate_limits.seven_day.resets_at | ep)]
   | map(if . == null then "" else tostring end) | join("\u001f")' 2>/dev/null)
-# Hooks do not get the context percentage, so galdr handoff --hook reads it from this file.
-session=$(echo "$input" | jq -r '.session_id // empty | gsub("[^A-Za-z0-9_-]"; "_")' 2>/dev/null)
-if [ -n "$session" ] && [ -n "$used_pct" ]; then
-  context_dir="${XDG_CACHE_HOME:-$HOME/.cache}/galdr/context"
-  mkdir -p "$context_dir" && printf '%s' "$used_pct" > "$context_dir/.$session.$$" &&
-    mv "$context_dir/.$session.$$" "$context_dir/$session"
-fi
 meter() {
   local p n c i bar=""
   p=$(printf '%.0f' "$2")
@@ -155,12 +148,14 @@ for part in "${parts[@]}"; do
 done
 printf '%s\n' "$line1"
 [ -n "$usage_line" ] && printf '%s\n' "${usage_line# }"
-galdr_line=""
-if [ -n "$cwd" ] && command -v galdr >/dev/null 2>&1; then
+task_line=""
+if [ -n "$cwd" ] && command -v senpai >/dev/null 2>&1; then
+  session=$(echo "$input" | jq -r '.session_id // empty' 2>/dev/null)
   tmo=""
   command -v timeout >/dev/null 2>&1 && tmo="timeout 2"
-  if out=$($tmo galdr status --json --root "${repo_top:-$cwd}" --session "$session" 2>&1); then
-    galdr_line=$(printf '%s' "$out" | jq -r '
+  # Hooks do not get the context percentage, so senpai keeps it for its 60% notice.
+  if out=$($tmo senpai session show --json --root "${repo_top:-$cwd}" --session "$session" --context "${session:+$used_pct}" 2>&1); then
+    task_line=$(printf '%s' "$out" | jq -r '
       def c(code; s): "\u001b[" + code + "m" + s + "\u001b[0m";
       def current:
         if .current == null then (if .total > 0 and .done == .total then c("32"; "✓ all done") else c("2"; "no open task") end)
@@ -171,17 +166,16 @@ if [ -n "$cwd" ] && command -v galdr >/dev/null 2>&1; then
         end;
       (if .total > 0 then (.done * 10 / .total | floor) else 0 end) as $n
       | [c("32"; ("▰" * $n) + ("▱" * (10 - $n))) + " \(.done)/\(.total)"]
-        + (if .phase then ["phase " + (if (.phases // 0) > 0 then "\(.phase.id)/\(.phases) (\(.phase.done)/\(.phase.total))" else "\(.phase.id) \(.phase.done)/\(.phase.total)" end)] else [] end)
         + [current]
         + (if .open > 0 then [c("33"; "● \(.open) open")] else [] end)
         + (if .parked > 0 then [c("2"; "⏸ \(.parked) parked")] else [] end)
       | join(" · ")' 2>/dev/null)
   else
     reason=$(printf '%s' "${out%%$'\n'*}" | tr -d '[:cntrl:]')
-    reason=${reason#galdr status: }
-    galdr_line=$(printf '\033[31mgaldr status failed%s\033[0m' "${reason:+: ${reason:0:160}}")
+    reason=${reason#senpai session: }
+    task_line=$(printf '\033[31msenpai session failed%s\033[0m' "${reason:+: ${reason:0:160}}")
   fi
 fi
-if [ -n "$galdr_line" ]; then
-  printf '%s\n' "$galdr_line"
+if [ -n "$task_line" ]; then
+  printf '%s\n' "$task_line"
 fi

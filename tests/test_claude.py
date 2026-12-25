@@ -30,7 +30,7 @@ def write_program(path: Path, body: str) -> None:
 class StatusLineTest(unittest.TestCase):
     @classmethod
     def setUpClass(cls) -> None:
-        saved = {name: os.environ.pop(name, None) for name in ("GALDR_PLAN", "SENPAI_HOME")}
+        saved = {name: os.environ.pop(name, None) for name in ("SENPAI_WORK", "SENPAI_TASK", "SENPAI_HOME")}
         os.environ["SENPAI_HOME"] = "/nonexistent/senpai"
 
         def restore() -> None:
@@ -136,36 +136,33 @@ class StatusLineTest(unittest.TestCase):
             _, plain = line1({"model": {"display_name": "Opus 5.5"}, "workspace": {"current_dir": ""}})
             assert plain == "Opus 5.5", plain
 
-    def test_last_row_shows_the_galdr_task(self) -> None:
+    def test_last_row_shows_the_senpai_task(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp).resolve()
             fake_bin = root / "bin"
             fake_bin.mkdir()
-            galdr_bin = fake_bin / "galdr"
-            galdr_args = root / "galdr-args"
-            galdr_bin.write_text(
+            senpai_bin = fake_bin / "senpai"
+            senpai_args = root / "senpai-args"
+            senpai_bin.write_text(
                 "#!/bin/sh\n"
-                f"echo \"$@\" > '{galdr_args}'\n"
-                "[ \"$GALDR_FAIL\" = silent ] && exit 1\n"
-                "[ -n \"$GALDR_FAIL\" ] && { echo boom >&2; echo partial; exit 1; }\n"
-                "printf '%s\\n' \"$GALDR_JSON\"\n",
+                f"echo \"$@\" > '{senpai_args}'\n"
+                "[ \"$SENPAI_FAIL\" = silent ] && exit 1\n"
+                "[ -n \"$SENPAI_FAIL\" ] && { echo 'senpai session: boom' >&2; echo partial; exit 1; }\n"
+                "printf '%s\\n' \"$SENPAI_JSON\"\n",
                 encoding="utf-8",
             )
-            galdr_bin.chmod(galdr_bin.stat().st_mode | stat.S_IXUSR)
+            senpai_bin.chmod(senpai_bin.stat().st_mode | stat.S_IXUSR)
             repo = root / "repo"
             (repo / "sub").mkdir(parents=True)
             subprocess.run(["git", "init", "-q", str(repo)], check=True)
             bare = root / "bare"
             bare.mkdir()
-            plan = {
-                "title": "Plan title",
-                "language": "id",
+            work = {
+                "title": "Work title",
                 "status": "in-progress",
                 "done": 17,
                 "total": 20,
-                "phase": {"id": 2, "done": 7, "total": 8},
-                "phases": 4,
-                "current": {"id": 15, "status": "doing", "do": "A/B test go-engineering (D11)", "short": "A/B test go-engineering"},
+                "current": {"id": 15, "status": "doing", "name": "A/B test go-engineering (D11)", "short": "A/B test go-engineering"},
                 "open": 0,
                 "parked": 7,
             }
@@ -173,65 +170,61 @@ class StatusLineTest(unittest.TestCase):
             def render(cwd: Path, data: dict | None = None, **env: str) -> subprocess.CompletedProcess[str]:
                 return subprocess.run(
                     [str(STATUS_LINE)],
-                    input='{"session_id":"s/1","model":{"display_name":"Claude Test"},"workspace":{"current_dir":"%s"}}' % cwd,
+                    input='{"session_id":"s/1","model":{"display_name":"Claude Test"},"workspace":{"current_dir":"%s"},"context_window":{"used_percentage":61.5}}' % cwd,
                     check=False,
                     env={
                         **os.environ,
                         "HOME": tmp,
                         "PATH": f"{fake_bin}:{os.environ['PATH']}",
-                        "GALDR_JSON": json.dumps(plan if data is None else data),
+                        "SENPAI_JSON": json.dumps(work if data is None else data),
                         **env,
                     },
                     text=True,
                     capture_output=True,
                 )
 
-            def galdr_row(result: subprocess.CompletedProcess[str]) -> str | None:
+            def senpai_row(result: subprocess.CompletedProcess[str]) -> str | None:
                 assert result.stderr == "", result.stderr
                 rows = [re.sub(r"\x1b\[[0-9;]*m", "", row) for row in result.stdout.splitlines()]
-                rows = [row for row in rows if "▰" in row or "▱" in row]
+                rows = [row for row in rows[1:] if "▰" in row or "▱" in row]
                 assert len(rows) <= 1, rows
                 return rows[0] if rows else None
 
-            with_plan = render(repo / "sub")
-            assert galdr_args.read_text(encoding="utf-8").split() == ["status", "--json", "--root", str(repo), "--session", "s_1"]
-            assert galdr_row(with_plan) == "▰▰▰▰▰▰▰▰▱▱ 17/20 · phase 2/4 (7/8) · ▶ #15 A/B test go-engineering · ⏸ 7 parked", with_plan.stdout
-            assert "galdr:" not in with_plan.stdout and "Plan title" not in with_plan.stdout, with_plan.stdout
-            assert "\x1b[32m▰▰▰▰▰▰▰▰▱▱\x1b[0m" in with_plan.stdout, with_plan.stdout
-            assert "\x1b[1;36m▶ #15 A/B test go-engineering\x1b[0m" in with_plan.stdout, with_plan.stdout
-            assert "\x1b[2m⏸ 7 parked\x1b[0m" in with_plan.stdout, with_plan.stdout
-            english = render(repo / "sub", {**plan, "language": "en", "open": 2, "parked": 0})
-            assert galdr_row(english) == "▰▰▰▰▰▰▰▰▱▱ 17/20 · phase 2/4 (7/8) · ▶ #15 A/B test go-engineering · ● 2 open", english.stdout
+            with_work = render(repo / "sub")
+            assert senpai_args.read_text(encoding="utf-8").split() == ["session", "show", "--json", "--root", str(repo), "--session", "s/1", "--context", "61.5"]
+            assert senpai_row(with_work) == "▰▰▰▰▰▰▰▰▱▱ 17/20 · ▶ #15 A/B test go-engineering · ⏸ 7 parked", with_work.stdout
+            assert "senpai:" not in with_work.stdout and "Work title" not in with_work.stdout, with_work.stdout
+            assert "\x1b[32m▰▰▰▰▰▰▰▰▱▱\x1b[0m" in with_work.stdout, with_work.stdout
+            assert "\x1b[1;36m▶ #15 A/B test go-engineering\x1b[0m" in with_work.stdout, with_work.stdout
+            assert "\x1b[2m⏸ 7 parked\x1b[0m" in with_work.stdout, with_work.stdout
+            english = render(repo / "sub", {**work, "open": 2, "parked": 0})
+            assert senpai_row(english) == "▰▰▰▰▰▰▰▰▱▱ 17/20 · ▶ #15 A/B test go-engineering · ● 2 open", english.stdout
             assert "\x1b[33m● 2 open\x1b[0m" in english.stdout, english.stdout
-            no_total = render(repo / "sub", {**plan, "phases": 0})
-            assert galdr_row(no_total) == "▰▰▰▰▰▰▰▰▱▱ 17/20 · phase 2 7/8 · ▶ #15 A/B test go-engineering · ⏸ 7 parked", no_total.stdout
-            old_galdr = render(repo / "sub", {k: v for k, v in plan.items() if k != "phases"})
-            assert galdr_row(old_galdr) == "▰▰▰▰▰▰▰▰▱▱ 17/20 · phase 2 7/8 · ▶ #15 A/B test go-engineering · ⏸ 7 parked", old_galdr.stdout
-            done = render(repo / "sub", {**plan, "done": 20, "phase": None, "current": None, "parked": 0})
-            assert galdr_row(done) == "▰▰▰▰▰▰▰▰▰▰ 20/20 · ✓ all done", done.stdout
+            done = render(repo / "sub", {**work, "done": 20, "current": None, "parked": 0})
+            assert senpai_row(done) == "▰▰▰▰▰▰▰▰▰▰ 20/20 · ✓ all done", done.stdout
             for status, row, color in (("waiting", "◐ #15 Ship it", "33"), ("blocked", "◐ #15 Ship it", "33"), ("done", "✓ #15 Ship it", "32")):
-                shown = render(repo, {**plan, "phase": None, "parked": 0, "current": {"id": 15, "status": status, "short": "Ship it"}})
-                assert galdr_row(shown) == f"▰▰▰▰▰▰▰▰▱▱ 17/20 · {row}", shown.stdout
+                shown = render(repo, {**work, "parked": 0, "current": {"id": 15, "status": status, "short": "Ship it"}})
+                assert senpai_row(shown) == f"▰▰▰▰▰▰▰▰▱▱ 17/20 · {row}", shown.stdout
                 assert f"\x1b[{color}m{row}\x1b[0m" in shown.stdout, shown.stdout
-            empty_work = render(repo, {**plan, "phase": None, "current": None, "parked": 0, "done": 0, "total": 0})
-            assert galdr_row(empty_work) == "▱▱▱▱▱▱▱▱▱▱ 0/0 · no open task", empty_work.stdout
-            later = render(repo, {**plan, "phase": None, "current": None, "parked": 3})
-            assert galdr_row(later) == "▰▰▰▰▰▰▰▰▱▱ 17/20 · no open task · ⏸ 3 parked", later.stdout
-            no_phase = render(repo / "sub", {**plan, "phase": None, "done": 0, "parked": 0})
-            assert galdr_row(no_phase) == "▱▱▱▱▱▱▱▱▱▱ 0/20 · ▶ #15 A/B test go-engineering", no_phase.stdout
-            long_task = render(repo / "sub", {**plan, "current": {**plan["current"], "short": "x" * 300}})
-            assert len(galdr_row(long_task) or "") <= 100, long_task.stdout
-            failing = render(repo / "sub", GALDR_FAIL="1")
+            empty_work = render(repo, {**work, "current": None, "parked": 0, "done": 0, "total": 0})
+            assert senpai_row(empty_work) == "▱▱▱▱▱▱▱▱▱▱ 0/0 · no open task", empty_work.stdout
+            later = render(repo, {**work, "current": None, "parked": 3})
+            assert senpai_row(later) == "▰▰▰▰▰▰▰▰▱▱ 17/20 · no open task · ⏸ 3 parked", later.stdout
+            no_done = render(repo / "sub", {**work, "done": 0, "parked": 0})
+            assert senpai_row(no_done) == "▱▱▱▱▱▱▱▱▱▱ 0/20 · ▶ #15 A/B test go-engineering", no_done.stdout
+            long_task = render(repo / "sub", {**work, "current": {**work["current"], "short": "x" * 300}})
+            assert len(senpai_row(long_task) or "") <= 100, long_task.stdout
+            failing = render(repo / "sub", SENPAI_FAIL="1")
             assert "partial" not in failing.stdout and failing.stderr == "", failing
-            assert galdr_row(failing) is None and failing.stdout.endswith("\x1b[31mgaldr status failed: boom\x1b[0m\n"), failing.stdout
-            silent = render(repo / "sub", GALDR_FAIL="silent")
-            assert silent.stdout.endswith("\x1b[31mgaldr status failed\x1b[0m\n"), silent.stdout
-            broken = render(repo / "sub", GALDR_JSON="not json")
-            assert galdr_row(broken) is None and "not json" not in broken.stdout, broken.stdout
-            empty = render(repo / "sub", GALDR_JSON="")
-            assert galdr_row(empty) is None and empty.stdout.count("\n") == 1, empty.stdout
-            assert galdr_row(render(bare)) is not None
-            assert galdr_args.read_text(encoding="utf-8").split() == ["status", "--json", "--root", str(bare), "--session", "s_1"]
+            assert senpai_row(failing) is None and failing.stdout.endswith("\x1b[31msenpai session failed: boom\x1b[0m\n"), failing.stdout
+            silent = render(repo / "sub", SENPAI_FAIL="silent")
+            assert silent.stdout.endswith("\x1b[31msenpai session failed\x1b[0m\n"), silent.stdout
+            broken = render(repo / "sub", SENPAI_JSON="not json")
+            assert senpai_row(broken) is None and "not json" not in broken.stdout, broken.stdout
+            empty = render(repo / "sub", SENPAI_JSON="")
+            assert senpai_row(empty) is None and empty.stdout.count("\n") == 1, empty.stdout
+            assert senpai_row(render(bare)) is not None
+            assert senpai_args.read_text(encoding="utf-8").split() == ["session", "show", "--json", "--root", str(bare), "--session", "s/1", "--context", "61.5"]
 
 
 class SetupTest(unittest.TestCase):
