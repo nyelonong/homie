@@ -43,7 +43,7 @@
         };
         mise = {
           type = "app";
-          program = "${nixpkgs.legacyPackages.${system}.mise}/bin/mise";
+          program = "${nixpkgs.legacyPackages.${system}.callPackage ./packages/mise.nix { }}/bin/mise";
         };
       });
 

@@ -1,4 +1,4 @@
-{ ... }:
+{ pkgs, ... }:
 {
   programs = {
     direnv = {
@@ -10,6 +10,7 @@
     # mise owns runtime pins so projects can override them independently of Nix packages.
     mise = {
       enable = true;
+      package = pkgs.callPackage ../packages/mise.nix { };
       enableZshIntegration = true;
 
       globalConfig.tools = {

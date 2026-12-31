@@ -6,6 +6,12 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 
 
+def nix_raw(attribute: str) -> str:
+    return subprocess.run(
+        ["nix", "eval", "--raw", f".#{attribute}"], cwd=ROOT, check=True, capture_output=True, text=True
+    ).stdout
+
+
 class ProfileBoundaryTest(unittest.TestCase):
     def config_has(self, profile: str, path: str, name: str) -> bool:
         target = f'.#homeConfigurations."{profile}".config.{path}'
@@ -147,6 +153,13 @@ class ProfileBoundaryTest(unittest.TestCase):
                     self.config_has(profile, "homie.privateFiles", ".config/zed/settings.json")
                 )
                 self.assertFalse(self.config_has(profile, "home.activation", "seedZed"))
+
+    def test_bootstrap_installs_runtimes_with_the_mise_of_the_profile(self) -> None:
+        for profile, system in (("mac", "aarch64-darwin"), ("wsl", "x86_64-linux")):
+            with self.subTest(profile=profile):
+                package = nix_raw(f'homeConfigurations."{profile}".config.programs.mise.package')
+                self.assertEqual(nix_raw(f"apps.{system}.mise.program"), f"{package}/bin/mise")
+                self.assertNotEqual(package, nix_raw(f'homeConfigurations."{profile}".pkgs.mise'))
 
 
 if __name__ == "__main__":
