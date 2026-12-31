@@ -76,6 +76,7 @@ The configuration has four layers:
 - **`make claude` needs a Galdr checkout** at `~/Projects/personal/galdr` or at `GALDR_DIR`. Run it after `make switch`, which installs `rtk`.
 - **Work or sensitive values never enter this public repository.** `make scan-secrets` finds credentials, but not private names or addresses. Put such files in the private checkout through `homie.privateFiles`, and keep `scripts/doctor.py`'s private list in step.
 - **Runtime pins live in `modules/runtimes.nix`.** After changing one, run `make switch` and `mise install`. Projects may still override pins with `mise.toml` or `.tool-versions`.
+- **mise is pinned in `packages/mise.nix`, not in `flake.lock`.** `make update` does not raise it. To raise it, change the version and both platform hashes, then run `make switch`.
 - **`NIXPKGS_ALLOW_UNFREE=1`**, `GOPATH`, `GOBIN`, and the mise shim fallback live in `modules/base.nix`. The shim path is required by non-interactive shells, editors, hooks, and launchd.
 - **Shell aliases live in `modules/shell.nix`.** They depend on their corresponding packages in `modules/base.nix`.
 - **Checks discover existing tracked and untracked Nix files.** Keep the `NIX_FILES` filter tolerant of deleted paths so formatting works during file moves.
