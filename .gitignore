@@ -1,3 +1,4 @@
 /result
 /.zshrc.local
 docs/
+__pycache__/
