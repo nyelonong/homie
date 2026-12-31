@@ -17,9 +17,6 @@
     kex = "kubectl exec -it";
     kctx = "kubectl config use-context";
     kns = "kubectl config set-context --current --namespace";
-
-    # senpai beside the current Rex pane
-    sp = ''rex split -b "$REX_BLOCK" --split=right -- leaf browser --webkit http://senpai.localhost:7367/ >/dev/null'';
   };
 
   home.username = "zaki";
