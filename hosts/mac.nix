@@ -52,11 +52,24 @@
     mongosh
   ];
 
-  # Each Rex file links into the checkout; Rex may keep its own files beside them.
+  # Each Rex file links into the checkout. init.lua is not one of them: leaf rewrites it whenever
+  # one of its panes opens or closes.
   homie.liveFiles = lib.mapAttrs' (name: _: {
     name = ".config/rex/${name}";
     value = "config/rex/${name}";
   }) (lib.filterAttrs (_: type: type == "regular") (builtins.readDir ../config/rex));
+
+  home.activation.loadHomieInRex = lib.hm.dag.entryAfter [ "linkGeneration" ] ''
+    rex_init="$HOME/.config/rex/init.lua"
+    if [[ ! -v DRY_RUN ]] && ! grep -qsxF 'require("homie")' "$rex_init"; then
+      mkdir -p "$(dirname "$rex_init")"
+      {
+        echo 'require("homie")'
+        if [ -f "$rex_init" ]; then cat "$rex_init"; fi
+      } > "$rex_init.homie"
+      mv "$rex_init.homie" "$rex_init"
+    fi
+  '';
 
   home.sessionVariables = {
     "GEMINI_CLI_HOME" = "${config.home.homeDirectory}/.gemini";

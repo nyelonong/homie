@@ -273,5 +273,58 @@ class PrivateAdoptionTest(unittest.TestCase):
         self.assertTrue(self.live.is_symlink())
 
 
+class RexInitTest(unittest.TestCase):
+    LOAD = 'require("homie")\n'
+
+    @classmethod
+    def setUpClass(cls) -> None:
+        cls.bash = activation_bash()
+        cls.snippet = nix_eval('"mac".config.home.activation.loadHomieInRex.data', "--raw")
+
+    def setUp(self) -> None:
+        directory = tempfile.TemporaryDirectory()
+        self.addCleanup(directory.cleanup)
+        self.home = Path(directory.name)
+        self.init = self.home / ".config/rex/init.lua"
+
+    def activate(self, **env: str) -> None:
+        subprocess.run(
+            [self.bash, "-euo", "pipefail", "-c", self.snippet],
+            env={**os.environ, "HOME": str(self.home), **env},
+            check=True,
+        )
+
+    def test_missing_file_is_created(self) -> None:
+        self.activate()
+        self.assertEqual(self.init.read_text(), self.LOAD)
+
+    def test_lines_of_other_programs_stay_below(self) -> None:
+        self.init.parent.mkdir(parents=True)
+        self.init.write_text("-- >>> leaf >>>\n-- open: idle\n-- <<< leaf <<<\n")
+
+        self.activate()
+        self.activate()
+
+        self.assertEqual(self.init.read_text(), self.LOAD + "-- >>> leaf >>>\n-- open: idle\n-- <<< leaf <<<\n")
+        self.assertEqual([path.name for path in self.init.parent.iterdir()], ["init.lua"])
+
+    def test_dangling_link_becomes_a_plain_file(self) -> None:
+        self.init.parent.mkdir(parents=True)
+        self.init.symlink_to(self.home / "gone.lua")
+
+        self.activate()
+
+        self.assertFalse(self.init.is_symlink())
+        self.assertFalse((self.home / "gone.lua").exists())
+        self.assertEqual(self.init.read_text(), self.LOAD)
+
+    def test_dry_run_writes_nothing(self) -> None:
+        self.activate(DRY_RUN="1")
+        self.assertFalse(self.init.exists())
+
+    def test_the_repository_does_not_own_init_lua(self) -> None:
+        self.assertFalse((REPO_ROOT / "config/rex/init.lua").exists())
+
+
 if __name__ == "__main__":
     unittest.main()

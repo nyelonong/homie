@@ -29,7 +29,7 @@ class DoctorTest(unittest.TestCase):
         self.home, self.repo = root / "home", root / "repo"
         self.private = self.home / "homie-private"
         (self.repo / "config/rex").mkdir(parents=True)
-        (self.repo / "config/rex/init.lua").write_text("-- rex\n")
+        (self.repo / "config/rex/homie.lua").write_text("-- rex\n")
         for target, source in doctor.live_files(self.repo):
             repo_file = self.repo / source
             repo_file.parent.mkdir(parents=True, exist_ok=True)
@@ -112,7 +112,7 @@ class DoctorTest(unittest.TestCase):
         self.assertEqual(doctor.run("printf", r"ok \235 end"), "ok \N{REPLACEMENT CHARACTER} end")
 
     def test_rex_files_are_checked_too(self) -> None:
-        (self.home / ".config/rex/init.lua").unlink()
+        (self.home / ".config/rex/homie.lua").unlink()
         self.assertEqual(self.diagnose()["live-links"], "warn")
 
 
