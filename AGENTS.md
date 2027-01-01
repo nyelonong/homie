@@ -56,6 +56,7 @@ The configuration has four layers:
    - **`modules/skhd.nix`** owns skhd, `~/.skhdrc`, its launchd agent, the Caps Lock to Right Control remap, and reload activation for Darwin profiles.
    - **`modules/macos-defaults.nix`** owns the Dock app list and the `gui-settings` command, which checks, applies and records `apps/macos/settings.json`: macOS and Rex settings that are changed in an app. `scripts/gui_settings.py` names the groups it records. The Dock reads them when it starts, so run `killall Dock` after a switch that changes them.
    - **`modules/laptop-check.nix`** owns the hourly check: it records changed settings, commits only `apps/macos/settings.json` on `main`, never pushes, and warns about high swap or low disk space.
+   - **`modules/senpai-sweep.nix`** owns the schedule of the daily look at the open works in senpai, at 08:15. The script is in `~/Projects/personal/galdr`, and its errors go to `~/Library/Logs/senpai-sweep.log`.
    - **`modules/ghostty.nix`** owns the Ghostty live config link for Darwin profiles.
    - **`modules/zed.nix`** owns the Zed settings live link.
    - **`modules/claude.nix`** owns `rtk` and the Claude Code status line link; `scripts/claude-setup.sh` owns the rest of the Claude setup. Global Claude rules belong to `~/Projects/personal/galdr`.

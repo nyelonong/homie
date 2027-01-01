@@ -6,6 +6,7 @@
   ./modules/yazi.nix
   ./modules/skhd.nix
   ./modules/laptop-check.nix
+  ./modules/senpai-sweep.nix
   ./modules/ghostty.nix
   ./modules/zed.nix
   ./modules/claude.nix

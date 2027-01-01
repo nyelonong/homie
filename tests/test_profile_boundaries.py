@@ -170,6 +170,7 @@ class ProfileBoundaryTest(unittest.TestCase):
         boundaries = (
             ("launchd.agents", "skhd"),
             ("launchd.agents", "caps-lock-control"),
+            ("launchd.agents", "senpai-sweep"),
             ("home.activation", "reloadSkhd"),
             ("home.file", ".skhdrc"),
         )
