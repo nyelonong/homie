@@ -30,7 +30,7 @@ make update
 
 # Repository gate
 make fmt                        # format every Nix file; validate Zed settings
-make check                      # secrets, app settings, formatting, shell, bootstrap, profile, and live-link checks
+make check                      # secrets, app settings, formatting, shell, bootstrap, profile, live-link, and Rex checks
 
 # Inspect outputs
 nix flake show

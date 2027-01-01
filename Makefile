@@ -1,6 +1,6 @@
 .PHONY: switch sync update fmt check show clean help brew-bundle doctor
 .PHONY: scan-secrets validate-zed zed-deploy zed-harvest
-.PHONY: test-profiles test-bootstrap test-live-config test-zed test-doctor test-laptop-check test-claude claude
+.PHONY: test-profiles test-bootstrap test-live-config test-zed test-doctor test-laptop-check test-claude test-rex claude
 
 PROFILE ?= mac
 NIX_FILES := $(wildcard $(shell git ls-files --cached --others --exclude-standard -- '*.nix'))
@@ -54,10 +54,13 @@ test-laptop-check: ## Test the swap and disk warnings against simulated system o
 test-claude: ## Test the Claude status line and setup script
 	python3 -B -m unittest -v tests/test_claude.py
 
+test-rex: ## Load the Rex files with the installed rex; skipped without rex
+	python3 -B -m unittest -v tests/test_rex_config.py
+
 doctor: ## Check skhd, Secure Input, the Caps Lock remap, live links, and unsaved repository work (read-only)
 	python3 scripts/doctor.py
 
-check: scan-secrets validate-zed test-zed test-live-config test-doctor test-laptop-check test-claude test-profiles test-bootstrap ## Run repository checks
+check: scan-secrets validate-zed test-zed test-live-config test-doctor test-laptop-check test-claude test-rex test-profiles test-bootstrap ## Run repository checks
 	nix fmt -- --check $(NIX_FILES)
 	sh -n bootstrap.sh
 	sh -n scripts/claude-setup.sh
