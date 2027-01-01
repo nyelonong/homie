@@ -242,7 +242,10 @@ class SetupTest(unittest.TestCase):
             self.bin.mkdir(exist_ok=True)
             (self.bin / name).symlink_to(found)
         write_program(self.bin / "rtk", 'echo "rtk $* ${CLAUDE_CONFIG_DIR:-}" >>"$LOG"\nexit "${RTK_EXIT:-0}"\n')
-        write_program(self.root / "galdr/install.sh", 'echo "galdr $*" >>"$LOG"\nexit "${GALDR_EXIT:-0}"\n')
+        write_program(
+            self.root / "galdr/install.py",
+            '[ -d "$HOME/.claude" ] || exit 1\necho "galdr $*" >>"$LOG"\nexit "${GALDR_EXIT:-0}"\n',
+        )
         self.claude = (
             'echo "claude $*" >>"$LOG"\n'
             'case "$*" in\n'
@@ -275,7 +278,7 @@ class SetupTest(unittest.TestCase):
     def test_a_new_machine_gets_rules_hook_status_line_and_plugins(self) -> None:
         result = self.setup()
         self.assertEqual(result.returncode, 0, result.stderr)
-        self.assertIn("galdr install claude", self.calls())
+        self.assertIn("galdr ", self.calls())
         self.assertIn("rtk init -g --hook-only --auto-patch ", self.calls())
         for plugin in PLUGINS:
             install = self.calls().index(f"claude plugin install {plugin}")
@@ -310,10 +313,10 @@ class SetupTest(unittest.TestCase):
 
     def test_missing_or_failing_galdr_stops_the_setup(self) -> None:
         self.assertNotEqual(self.setup(GALDR_EXIT="7").returncode, 0)
-        (self.root / "galdr/install.sh").unlink()
+        (self.root / "galdr/install.py").unlink()
         result = self.setup()
         self.assertNotEqual(result.returncode, 0)
-        self.assertIn("galdr/install.sh", result.stderr)
+        self.assertIn("galdr/install.py", result.stderr)
         self.assertFalse(self.settings.exists())
 
     def test_plugins_wait_for_a_login(self) -> None:

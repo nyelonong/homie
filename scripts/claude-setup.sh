@@ -11,7 +11,7 @@ die() {
   exit 1
 }
 
-[ -f "$galdr/install.sh" ] || die "missing $galdr/install.sh: clone https://github.com/nyelonong/galdr there or set GALDR_DIR"
+[ -f "$galdr/install.py" ] || die "missing $galdr/install.py: clone https://github.com/nyelonong/galdr there or set GALDR_DIR"
 
 export PATH="$PATH:$HOME/.local/bin"
 if ! command -v claude >/dev/null 2>&1; then
@@ -22,10 +22,10 @@ fi
 claude --version
 
 say "installing the Galdr rules"
-"$galdr/install.sh" install claude
+mkdir -p "$HOME/.claude"
+"$galdr/install.py"
 
 say "setting up the rtk hook and the status line"
-mkdir -p "$HOME/.claude"
 [ -f "$settings" ] || printf '{}\n' >"$settings"
 rtk init -g --hook-only --auto-patch
 # shellcheck disable=SC2016 # Claude Code expands $HOME when it runs the command.
