@@ -11,11 +11,12 @@ Personal dotfiles managed declaratively with a **Nix flake + Home Manager** for 
 ```bash
 # Apply with the Home Manager version locked by this flake
 make switch                     # PROFILE=mac default
+make sync                       # git pull --ff-only, then make switch
 
 # Install the GUI apps recorded in Brewfile (mac profile only)
 make brew-bundle
 
-# Read-only check of skhd, Secure Input, the Caps Lock remap, and live links
+# Read-only check of skhd, Secure Input, the Caps Lock remap, live links, and uncommitted or unpushed work
 make doctor
 
 # Live config links (Ghostty, Helix, Starship, Rex, skhd, Zed, Claude status line)

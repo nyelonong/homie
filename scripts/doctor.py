@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Read-only health check for the macOS keyboard stack and live config links."""
+"""Read-only health check for the macOS keyboard stack, live config links, and the checkout."""
 
 from pathlib import Path
 import os
@@ -23,6 +23,7 @@ LIVE_FILES = (
     (".config/ghostty/config", "config/ghostty/config"),
     (".skhdrc", ".skhdrc"),
 )
+MAX_NAMES = 5
 ZED_SETTINGS = (".config/zed/settings.json", "apps/zed/settings.json")
 
 
@@ -55,6 +56,35 @@ def live_files(repo: Path) -> list[tuple[str, str]]:
 
 def linked_into(live: Path, source: Path) -> bool:
     return live.is_symlink() and live.resolve() == source.resolve()
+
+
+def count(number: int, noun: str) -> str:
+    return f"{number} {noun}{'' if number == 1 else 's'}"
+
+
+def check_checkout(repo: Path, runner=run) -> list[tuple[str, str, str]]:
+    status = runner("git", "--no-optional-locks", "-C", str(repo), "status", "--porcelain", "--branch")
+    if not status:
+        unreadable = f"git could not read {repo}"
+        return [("warn", "uncommitted", unreadable), ("warn", "unpushed", unreadable)]
+    header, *changes = status.splitlines()
+
+    if changes:
+        names = [line[3:] for line in changes]
+        more = f" and {len(names) - MAX_NAMES} more" if len(names) > MAX_NAMES else ""
+        detail = f"{count(len(names), 'file')}: {', '.join(names[:MAX_NAMES])}{more}; commit them in {repo}"
+        uncommitted = ("warn", "uncommitted", detail)
+    else:
+        uncommitted = ("ok", "uncommitted", "no uncommitted changes")
+
+    ahead = re.search(r" \[ahead (\d+)", header)
+    if "..." not in header or header.endswith(" [gone]"):
+        unpushed = ("warn", "unpushed", "this branch has no upstream, so its commits may exist only here")
+    elif ahead:
+        unpushed = ("warn", "unpushed", f"{count(int(ahead.group(1)), 'commit')} not pushed; run: git push")
+    else:
+        unpushed = ("ok", "unpushed", "this branch is pushed")
+    return [uncommitted, unpushed]
 
 
 def check_stack(home: Path, repo: Path, runner=run) -> list[tuple[str, str, str]]:
@@ -100,7 +130,7 @@ def check_stack(home: Path, repo: Path, runner=run) -> list[tuple[str, str, str]
     else:
         report("ok", "live-links", "all live files link into the checkout")
 
-    return results
+    return results + check_checkout(repo, runner)
 
 
 def main() -> int:

@@ -1,4 +1,4 @@
-.PHONY: switch update fmt check show clean help brew-bundle doctor
+.PHONY: switch sync update fmt check show clean help brew-bundle doctor
 .PHONY: scan-secrets validate-zed zed-deploy zed-harvest
 .PHONY: test-profiles test-bootstrap test-live-config test-zed test-doctor test-laptop-check test-claude claude
 
@@ -7,6 +7,10 @@ NIX_FILES := $(wildcard $(shell git ls-files --cached --others --exclude-standar
 
 switch: ## Apply config for PROFILE (default: mac)
 	nix run .#home-manager -- switch --flake .#$(PROFILE)
+
+sync: ## Fast-forward this checkout, then apply config for PROFILE
+	git pull --ff-only
+	$(MAKE) switch PROFILE=$(PROFILE)
 
 claude: ## Install Claude Code with its rules, hooks, status line, and plugins
 	scripts/claude-setup.sh
@@ -50,7 +54,7 @@ test-laptop-check: ## Test the swap and disk warnings against simulated system o
 test-claude: ## Test the Claude status line and setup script
 	python3 -B -m unittest -v tests/test_claude.py
 
-doctor: ## Check skhd, Secure Input, the Caps Lock remap, and live links (read-only)
+doctor: ## Check skhd, Secure Input, the Caps Lock remap, live links, and unsaved repository work (read-only)
 	python3 scripts/doctor.py
 
 check: scan-secrets validate-zed test-zed test-live-config test-doctor test-laptop-check test-claude test-profiles test-bootstrap ## Run repository checks
