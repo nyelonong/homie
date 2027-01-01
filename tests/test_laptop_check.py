@@ -17,6 +17,7 @@ class LaptopCheckTest(unittest.TestCase):
         cls.fake("sysctl", 'echo "total = 13312.00M  used = $SWAP_USED  free = 1.00M  (encrypted)"')
         cls.fake("df", 'printf "Filesystem 1024-blocks Used Available\\n/dev/disk3s5 1 1 %s\\n" "$DISK_KB"')
         cls.fake("ps", 'printf " 500 /bin/small\\n 9437184 /opt/tools/next-server\\n"')
+        cls.fake("gui-settings", 'echo "$*" >>"$RECORDED"; exit "${RECORD_EXIT:-0}"')
         cls.fake("date", 'echo "$TODAY"')
         cls.fake("terminal-notifier", 'printf "%s\\n" "$*" >>"$SENT"; exit "${NOTIFY_EXIT:-0}"')
 
@@ -37,6 +38,7 @@ class LaptopCheckTest(unittest.TestCase):
             "PATH": f"{self.bin}{os.pathsep}/usr/bin:/bin",
             "HOME": str(self.root),
             "SENT": str(self.sent),
+            "RECORDED": str(self.root / "recorded"),
             "SWAP_USED": swap,
             "DISK_KB": str(free_gb * 1024 * 1024),
             "TODAY": today,
@@ -46,6 +48,11 @@ class LaptopCheckTest(unittest.TestCase):
 
     def messages(self) -> list[str]:
         return self.sent.read_text().splitlines() if self.sent.exists() else []
+
+    def test_settings_are_recorded_and_a_failure_there_keeps_the_warnings(self) -> None:
+        self.assertEqual(self.check(swap="20000.00M", RECORD_EXIT="1"), 0)
+        self.assertEqual((self.root / "recorded").read_text(), "record\n")
+        self.assertEqual(len(self.messages()), 1)
 
     def test_healthy_laptop_is_silent(self) -> None:
         self.assertEqual(self.check(swap="10239.00M", free_gb=100), 0)

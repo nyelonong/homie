@@ -4,6 +4,8 @@ state="$HOME/.local/state/laptop-check"
 today=$(date +%F)
 mkdir -p "$state"
 
+gui-settings record || echo "laptop-check: the settings changed in apps were not recorded" >&2
+
 notify() {
   local cause=$1 title=$2 message=$3
   if [ "$(cat "$state/$cause" 2>/dev/null || true)" = "$today" ]; then

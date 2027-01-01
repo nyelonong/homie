@@ -7,6 +7,8 @@ import re
 import subprocess
 import sys
 
+import gui_settings
+
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
 CAPS_LOCK = 0x700000039
@@ -92,6 +94,23 @@ def check_checkout(repo: Path, runner=run) -> list[tuple[str, str, str]]:
     return [uncommitted, unpushed]
 
 
+def check_gui_settings(home: Path, repo: Path) -> tuple[str, str, str]:
+    name = "gui-settings"
+    try:
+        machine = gui_settings.Machine(repo, home)
+        machine.stop_on_conflict()
+        machine.stop_on_unrecorded()
+    except (gui_settings.Problem, OSError, subprocess.TimeoutExpired) as error:
+        return ("warn", name, str(error))
+    waiting = machine.changes.in_repo
+    if waiting:
+        return ("warn", name, f"not applied to this Mac: {gui_settings.describe(waiting)}; quit that app, then make switch")
+    private = machine.changes.private
+    if private:
+        return ("ok", name, f"kept on this Mac only, it holds a path or address: {gui_settings.describe(private)}")
+    return ("ok", name, "this Mac and the repository agree")
+
+
 def check_stack(home: Path, repo: Path, runner=run) -> list[tuple[str, str, str]]:
     results: list[tuple[str, str, str]] = []
 
@@ -140,6 +159,8 @@ def check_stack(home: Path, repo: Path, runner=run) -> list[tuple[str, str, str]
 
 def main() -> int:
     results = check_stack(Path.home(), REPO_ROOT)
+    if sys.platform == "darwin":
+        results.append(check_gui_settings(Path.home(), REPO_ROOT))
     for status, name, detail in results:
         print(f"{status.upper():5} {name:14} {detail}")
     return 1 if any(status == "fail" for status, _, _ in results) else 0

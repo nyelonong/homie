@@ -1,4 +1,9 @@
-{ pkgs, lib, ... }:
+{
+  config,
+  pkgs,
+  lib,
+  ...
+}:
 let
   laptopCheck = pkgs.writeShellApplication {
     name = "laptop-check";
@@ -14,7 +19,7 @@ in
       config = {
         ProgramArguments = [ "${laptopCheck}/bin/laptop-check" ];
         # Homebrew owns terminal-notifier: macOS ties the notification permission to its app bundle.
-        EnvironmentVariables.PATH = "/opt/homebrew/bin:/usr/bin:/bin:/usr/sbin:/sbin";
+        EnvironmentVariables.PATH = "/opt/homebrew/bin:/usr/bin:/bin:/usr/sbin:/sbin:${config.home.profileDirectory}/bin";
         StartInterval = 3600;
         ProcessType = "Background";
       };

@@ -40,7 +40,9 @@ make help      # list the rest
   unsaved edits. See [`modules/live-config.nix`](modules/live-config.nix).
 - **Caps Lock plus a number opens an app**, even one in a fullscreen Space. See
   [`modules/skhd.nix`](modules/skhd.nix) and [`.skhdrc`](.skhdrc).
-- **The Dock as code.** Its apps, their order and the lock are in
+- **Settings changed in an app come back here.** An hourly check saves the chosen macOS and Rex
+  settings to [`apps/macos/settings.json`](apps/macos/settings.json) and commits that file.
+- **The Dock as code.** Its apps and their order are in
   [`modules/macos-defaults.nix`](modules/macos-defaults.nix).
 - **A warning before the laptop slows down**, from an hourly check of swap and disk space. See
   [`modules/laptop-check.nix`](modules/laptop-check.nix).

@@ -114,12 +114,7 @@ class ProfileBoundaryTest(unittest.TestCase):
 
     def test_macos_defaults_belong_to_darwin_profiles(self) -> None:
         expected = {
-            "NSGlobalDomain": {"AppleInterfaceStyle": "Dark", "_HIHideMenuBar": False},
             "com.apple.dock": {
-                "autohide": True,
-                "contents-immutable": True,
-                "mru-spaces": False,
-                "show-recents": False,
                 "persistent-apps": [
                     {
                         "tile-type": "file-tile",
@@ -143,7 +138,6 @@ class ProfileBoundaryTest(unittest.TestCase):
                     )
                 ],
             },
-            "com.apple.menuextra.clock": {"ShowDate": 1, "ShowDayOfWeek": True},
         }
 
         for profile in ("mac", "wsl"):
@@ -161,6 +155,8 @@ class ProfileBoundaryTest(unittest.TestCase):
                 }
                 defaults = {domain: keys for domain, keys in set_values.items() if keys}
                 self.assertEqual(defaults, {} if profile == "wsl" else expected)
+                for step in ("checkGuiSettings", "applyGuiSettings"):
+                    self.assertEqual(self.config_has(profile, "home.activation", step), profile == "mac")
 
     def test_org_go_variables_belong_only_to_the_mac(self) -> None:
         for profile, expected in (("mac", True), ("wsl", False)):

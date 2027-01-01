@@ -16,7 +16,10 @@ make sync                       # git pull --ff-only, then make switch
 # Install the GUI apps recorded in Brewfile (mac profile only)
 make brew-bundle
 
-# Read-only check of skhd, Secure Input, the Caps Lock remap, live links, and uncommitted or unpushed work
+# Save settings changed in apps to apps/macos/settings.json and commit that file; make switch does it first
+make record
+
+# Read-only check of skhd, Secure Input, the Caps Lock remap, live links, settings changed in apps, and uncommitted or unpushed work
 make doctor
 
 # Live config links (Ghostty, Helix, Starship, Rex, skhd, Zed, gh, glow, git ignore, terminal-browser, Claude and agy status lines)
@@ -51,8 +54,8 @@ The configuration has four layers:
    - **`modules/shell.nix`** owns the Zsh aliases, zoxide, fzf, and Starship of every profile.
    - **`modules/yazi.nix`** owns yazi.
    - **`modules/skhd.nix`** owns skhd, `~/.skhdrc`, its launchd agent, the Caps Lock to Right Control remap, and reload activation for Darwin profiles.
-   - **`modules/macos-defaults.nix`** owns macOS system defaults, including the locked Dock and its app list. The Dock reads them when it starts, so run `killall Dock` after a switch that changes them.
-   - **`modules/laptop-check.nix`** owns the hourly macOS notification for high swap or low disk space.
+   - **`modules/macos-defaults.nix`** owns the Dock app list and the `gui-settings` command, which checks, applies and records `apps/macos/settings.json`: macOS and Rex settings that are changed in an app. `scripts/gui_settings.py` names the groups it records. The Dock reads them when it starts, so run `killall Dock` after a switch that changes them.
+   - **`modules/laptop-check.nix`** owns the hourly check: it records changed settings, commits only `apps/macos/settings.json` on `main`, never pushes, and warns about high swap or low disk space.
    - **`modules/ghostty.nix`** owns the Ghostty live config link for Darwin profiles.
    - **`modules/zed.nix`** owns the Zed settings live link.
    - **`modules/claude.nix`** owns `rtk` and the Claude Code status line link; `scripts/claude-setup.sh` owns the rest of the Claude setup. Global Claude rules belong to `~/Projects/personal/galdr`.

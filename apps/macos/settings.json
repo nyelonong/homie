@@ -1,0 +1,62 @@
+{
+  "NSGlobalDomain": {
+    "AppleInterfaceStyle": "Dark",
+    "AppleInterfaceStyleSwitchesAutomatically": true,
+    "_HIHideMenuBar": false
+  },
+  "com.apple.dock": {
+    "autohide": true,
+    "contents-immutable": true,
+    "mru-spaces": false,
+    "show-recents": false
+  },
+  "com.apple.menuextra.clock": {
+    "ShowDate": 1,
+    "ShowDayOfWeek": true
+  },
+  "com.superlogical.rex": {
+    "Workspace.activePaneBorderTransition": "fade",
+    "Workspace.activityGrouping": "priority",
+    "Workspace.animationStyle": "snappy",
+    "Workspace.appearance": "dark",
+    "Workspace.cursorShader": "comet",
+    "Workspace.cursorShadersEnabled": false,
+    "Workspace.darkThemeID": "neon-arcade",
+    "Workspace.focusFollowsMouse": true,
+    "Workspace.inactivePaneFadeMode": "both",
+    "Workspace.interfaceStyle": "modern",
+    "Workspace.lightThemeID": "merino-light",
+    "Workspace.paneDensity": "comfortable",
+    "Workspace.shellIconTheme": "default",
+    "Workspace.showsActivePaneBorder": true,
+    "Workspace.showsPaneHeaders": true,
+    "Workspace.sidebarPosition": "left",
+    "Workspace.sidebarShowsActivity": false,
+    "Workspace.sidebarShowsNavigation": false,
+    "Workspace.sidebarSwipe": "swipe",
+    "Workspace.sidebarTextPointSize": 13.0,
+    "Workspace.tabBarEdge": "top",
+    "Workspace.tabIconColorMode": "activePanes",
+    "Workspace.tabIconTintMode": "off",
+    "Workspace.tabStyle": "vertical",
+    "Workspace.tabsFillAvailableSpace": false,
+    "Workspace.terminalCellHeightPercent": 10.0,
+    "Workspace.terminalCharacterSpacing": "1",
+    "Workspace.terminalCopyAnimation": true,
+    "Workspace.terminalCopyOnSelect": true,
+    "Workspace.terminalCursorStyle": "bar",
+    "Workspace.terminalCursorStyleForced": true,
+    "Workspace.terminalFontName": "Hack Nerd Font Mono",
+    "Workspace.terminalFontPointSize": 14.0,
+    "Workspace.terminalFontSmoothing": true,
+    "Workspace.terminalImproveTextContrast": true,
+    "Workspace.terminalPaddingX": 10.0,
+    "Workspace.terminalSelectionForeground": "theme",
+    "Workspace.terminalSelectionRoundedCorners": true,
+    "Workspace.terminalSmoothScrolling": true,
+    "Workspace.terminalUseThemePalette": false,
+    "Workspace.terminalUsesDisplayP3": true,
+    "Workspace.usesPaneGlass": true,
+    "Workspace.usesStandardInactiveWindowPaneStyles": true
+  }
+}
