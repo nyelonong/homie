@@ -75,6 +75,9 @@
     ".config/starship.toml" = "config/starship.toml";
     ".config/helix/config.toml" = "config/helix/config.toml";
     ".config/helix/languages.toml" = "config/helix/languages.toml";
+    ".config/gh/config.yml" = "config/gh/config.yml";
+    ".config/git/ignore" = "config/git/ignore";
+    ".config/glow/glow.yml" = "config/glow/glow.yml";
     ".config/zed/keymap.json" = "config/zed/keymap.json";
   };
 

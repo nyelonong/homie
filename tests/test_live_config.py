@@ -9,6 +9,8 @@ from pathlib import Path
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
 DARWIN_ONLY = {
+    ".config/agy/statusline.sh",
+    ".config/terminal-browser/settings.json",
     ".config/ghostty/config",
     ".skhdrc",
 }
@@ -18,6 +20,9 @@ SHARED = {
     ".config/starship.toml",
     ".config/helix/config.toml",
     ".config/helix/languages.toml",
+    ".config/gh/config.yml",
+    ".config/git/ignore",
+    ".config/glow/glow.yml",
     ".config/zed/keymap.json",
 }
 

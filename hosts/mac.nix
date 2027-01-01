@@ -54,10 +54,15 @@
 
   # Each Rex file links into the checkout. init.lua is not one of them: leaf rewrites it whenever
   # one of its panes opens or closes.
-  homie.liveFiles = lib.mapAttrs' (name: _: {
-    name = ".config/rex/${name}";
-    value = "config/rex/${name}";
-  }) (lib.filterAttrs (_: type: type == "regular") (builtins.readDir ../config/rex));
+  homie.liveFiles =
+    lib.mapAttrs' (name: _: {
+      name = ".config/rex/${name}";
+      value = "config/rex/${name}";
+    }) (lib.filterAttrs (_: type: type == "regular") (builtins.readDir ../config/rex))
+    // {
+      ".config/agy/statusline.sh" = "config/agy/statusline.sh";
+      ".config/terminal-browser/settings.json" = "config/terminal-browser/settings.json";
+    };
 
   home.activation.loadHomieInRex = lib.hm.dag.entryAfter [ "linkGeneration" ] ''
     rex_init="$HOME/.config/rex/init.lua"

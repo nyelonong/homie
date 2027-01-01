@@ -62,6 +62,7 @@ check: scan-secrets validate-zed test-zed test-live-config test-doctor test-lapt
 	sh -n bootstrap.sh
 	sh -n scripts/claude-setup.sh
 	bash -n claude/statusline-command.sh
+	bash -n config/agy/statusline.sh
 	nix run --inputs-from . nixpkgs#shellcheck -- bootstrap.sh scripts/claude-setup.sh
 
 show: ## Inspect the flake outputs

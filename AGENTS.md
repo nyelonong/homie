@@ -19,7 +19,7 @@ make brew-bundle
 # Read-only check of skhd, Secure Input, the Caps Lock remap, live links, and uncommitted or unpushed work
 make doctor
 
-# Live config links (Ghostty, Helix, Starship, Rex, skhd, Zed, Claude status line)
+# Live config links (Ghostty, Helix, Starship, Rex, skhd, Zed, gh, glow, git ignore, terminal-browser, Claude and agy status lines)
 make test-live-config           # link targets, checkout path, first-switch adoption
 
 # Claude Code: CLI, Galdr rules, rtk hook, status line, plugins
