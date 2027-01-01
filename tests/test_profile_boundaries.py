@@ -31,6 +31,17 @@ class ProfileBoundaryTest(unittest.TestCase):
         )
         return json.loads(result.stdout)
 
+    def evaluate(self, profile: str, path: str, function: str) -> object:
+        target = f'.#homeConfigurations."{profile}".config.{path}'
+        result = subprocess.run(
+            ["nix", "eval", "--json", target, "--apply", function],
+            cwd=ROOT,
+            check=True,
+            capture_output=True,
+            text=True,
+        )
+        return json.loads(result.stdout)
+
     def package_names(self, profile: str) -> set[str]:
         target = f'.#homeConfigurations."{profile}".config.home.packages'
         result = subprocess.run(
@@ -53,10 +64,53 @@ class ProfileBoundaryTest(unittest.TestCase):
             self.assertFalse(tools & self.package_names("wsl"))
             self.assertFalse(self.config_has("wsl", "programs.zsh.shellAliases", "kgp"))
 
-    def test_every_profile_has_rtk_for_the_claude_hook(self) -> None:
+    def test_workstations_have_rtk_for_the_claude_hook(self) -> None:
         for profile in ("mac", "wsl"):
             with self.subTest(profile=profile):
                 self.assertIn("rtk", self.package_names(profile))
+
+    def test_server_has_only_the_shell_tools(self) -> None:
+        packages = self.package_names("vps")
+        wanted = {"zsh", "starship", "fzf", "zoxide", "eza", "bat", "fd", "ripgrep", "helix", "home-manager"}
+        unwanted = {
+            "git", "gh", "mise", "direnv", "nushell", "yazi", "ffmpeg", "rtk", "glow", "tmux",
+            "nil", "gopls", "taplo", "marksman", "bash-language-server", "typescript-language-server",
+            "vscode-langservers-extracted", "nixfmt", "shfmt", "prettier", "kubectl",
+        }
+
+        self.assertEqual(wanted - packages, set())
+        self.assertEqual(unwanted & packages, set())
+        self.assertEqual([name for name in packages if name.startswith("nerd-fonts")], [])
+
+    def test_server_writes_no_bash_or_git_files(self) -> None:
+        files = self.evaluate(
+            "vps",
+            "home.file",
+            "files: map (file: file.target) (builtins.filter (file: file.enable) (builtins.attrValues files))",
+        )
+
+        self.assertEqual(
+            set(files),
+            {
+                ".cache/.keep",
+                ".local/state/.keep",
+                ".config/helix/config.toml",
+                ".config/starship.toml",
+                ".config/zsh/.zprofile",
+                ".config/zsh/.zshenv",
+                ".config/zsh/.zshrc",
+                ".zshenv",
+            },
+        )
+        self.assertFalse(self.evaluate("vps", "programs.bash.enable", "enable: enable"))
+
+    def test_server_has_only_the_aliases_it_can_run(self) -> None:
+        aliases = self.evaluate("vps", "programs.zsh.shellAliases", "aliases: aliases")
+
+        self.assertEqual(set(aliases), {"cat", "ls", "ll", "tree", "st", "dif"})
+
+    def test_server_leaves_user_services_alone(self) -> None:
+        self.assertFalse(self.config_has("vps", "home.activation", "reloadSystemd"))
 
     def test_macos_defaults_belong_to_darwin_profiles(self) -> None:
         expected = {
@@ -143,7 +197,7 @@ class ProfileBoundaryTest(unittest.TestCase):
                 self.config_has("wsl", "home.file", ".config/ghostty/config")
             )
 
-    def test_every_profile_links_the_shared_zed_settings(self) -> None:
+    def test_workstations_link_the_shared_zed_settings(self) -> None:
         for profile in ("mac", "wsl"):
             with self.subTest(profile=profile):
                 self.assertTrue(

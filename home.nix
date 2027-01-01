@@ -3,6 +3,7 @@
   ./modules/base.nix
   ./modules/runtimes.nix
   ./modules/shell.nix
+  ./modules/yazi.nix
   ./modules/skhd.nix
   ./modules/laptop-check.nix
   ./modules/ghostty.nix

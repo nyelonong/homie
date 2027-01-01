@@ -64,19 +64,20 @@ class LiveConfigTest(unittest.TestCase):
         expected = {
             "mac": SHARED | DARWIN_ONLY | rex | {ZED_SETTINGS},
             "wsl": SHARED | {ZED_SETTINGS},
+            "vps": {".config/starship.toml", ".config/helix/config.toml"},
         }
         for profile, targets in expected.items():
             with self.subTest(profile=profile):
                 self.assertEqual(set(self.live_files(profile)), targets)
 
     def test_every_linked_file_exists_in_the_repository(self) -> None:
-        for profile in ("mac", "wsl"):
+        for profile in ("mac", "wsl", "vps"):
             for target, source in self.live_files(profile).items():
                 with self.subTest(profile=profile, target=target):
                     self.assertTrue((REPO_ROOT / source).is_file(), source)
 
     def test_checkout_defaults_to_homie_in_home(self) -> None:
-        for profile, home in (("mac", "/Users/zaki"), ("wsl", "/home/zaki")):
+        for profile, home in (("mac", "/Users/zaki"), ("wsl", "/home/zaki"), ("vps", "/home/ubuntu")):
             with self.subTest(profile=profile):
                 checkout = nix_eval(f'"{profile}".config.homie.checkout', "--raw")
                 self.assertEqual(checkout, f"{home}/homie")

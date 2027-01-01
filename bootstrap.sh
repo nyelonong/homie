@@ -24,28 +24,23 @@ run_git() {
 
 os="$(uname -s)"
 case "$os" in
-  Darwin) ;;
+  Darwin) supported="mac" ;;
   Linux)
     kernel_release="$(uname -r | tr '[:upper:]' '[:lower:]')"
     case "$kernel_release" in
-      *microsoft* | *wsl*) ;;
-      *) die "unsupported Linux environment: this repository supports WSL" ;;
+      *microsoft* | *wsl*) supported="wsl" ;;
+      *)
+        [ "${PROFILE:-}" = "vps" ] ||
+          die "unsupported Linux environment: this repository supports WSL, or a server with PROFILE=vps"
+        supported="vps"
+        ;;
     esac
     ;;
   *) die "unsupported OS: $os" ;;
 esac
 
-if [ -z "${PROFILE:-}" ]; then
-  if [ "$os" = "Linux" ]; then
-    PROFILE="wsl"
-  else
-    PROFILE="mac"
-  fi
-fi
-case "$os:$PROFILE" in
-  Darwin:mac | Linux:wsl) ;;
-  *) die "profile $PROFILE is not supported on $os" ;;
-esac
+PROFILE="${PROFILE:-$supported}"
+[ "$PROFILE" = "$supported" ] || die "profile $PROFILE is not supported on $os"
 
 if command -v nix >/dev/null 2>&1; then
   say "nix already installed"
@@ -97,7 +92,9 @@ fi
 say "applying Home Manager configuration (profile: $PROFILE)"
 nix run "$REPO_DIR#home-manager" -- switch --flake "$REPO_DIR#$PROFILE"
 
-say "installing pinned language runtimes"
-nix run "$REPO_DIR#mise" -- install --yes
+if [ "$PROFILE" != "vps" ]; then
+  say "installing pinned language runtimes"
+  nix run "$REPO_DIR#mise" -- install --yes
+fi
 
 say "done — restart your shell"

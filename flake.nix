@@ -24,14 +24,15 @@
       ];
       forAllSystems = nixpkgs.lib.genAttrs supportedSystems;
       mkHome =
-        system: extra:
+        system: modules:
         home-manager.lib.homeManagerConfiguration {
           pkgs = import nixpkgs {
             inherit system;
             config.allowUnfree = true;
           };
-          modules = (import ./home.nix) ++ extra;
+          inherit modules;
         };
+      workstation = import ./home.nix;
     in
     {
       formatter = forAllSystems (system: nixpkgs.legacyPackages.${system}.nixfmt);
@@ -49,13 +50,17 @@
 
       homeConfigurations = {
         # personal mac, also used for work
-        mac = mkHome "aarch64-darwin" [
-          ./hosts/mac.nix
-          {
-            programs.zsh.shellAliases.claude-personal = ''CLAUDE_CONFIG_DIR="$HOME/.claude-personal" command claude'';
-          }
-        ];
-        wsl = mkHome "x86_64-linux" [ ./hosts/wsl.nix ];
+        mac = mkHome "aarch64-darwin" (
+          workstation
+          ++ [
+            ./hosts/mac.nix
+            {
+              programs.zsh.shellAliases.claude-personal = ''CLAUDE_CONFIG_DIR="$HOME/.claude-personal" command claude'';
+            }
+          ]
+        );
+        wsl = mkHome "x86_64-linux" (workstation ++ [ ./hosts/wsl.nix ]);
+        vps = mkHome "x86_64-linux" [ ./hosts/vps.nix ];
       };
     };
 }

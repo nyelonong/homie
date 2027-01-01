@@ -122,6 +122,35 @@ touch "$key" "$key.pub"
         self.assertIn("WSL", result.stderr)
         self.assertNotIn("home-manager", self.commands())
 
+    def test_other_linux_needs_an_explicit_server_profile(self) -> None:
+        self.existing_repo()
+
+        for profile in ("", "wsl", "mac"):
+            with self.subTest(profile=profile):
+                result = self.run_bootstrap(
+                    FAKE_OS="Linux", FAKE_KERNEL_RELEASE="6.8.0-generic", PROFILE=profile
+                )
+                self.assertNotEqual(result.returncode, 0)
+                self.assertIn("PROFILE=vps", result.stderr)
+                self.assertEqual(self.commands(), "")
+
+    def test_server_profile_applies_without_runtimes(self) -> None:
+        repo = self.existing_repo()
+
+        result = self.run_bootstrap(FAKE_OS="Linux", FAKE_KERNEL_RELEASE="6.8.0-generic", PROFILE="vps")
+
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn(f"nix\trun\t{repo}#home-manager\t--\tswitch\t--flake\t{repo}#vps", self.commands())
+        self.assertNotIn("mise", self.commands())
+
+    def test_server_profile_is_refused_on_mac_and_wsl(self) -> None:
+        for system, kernel in (("Darwin", "27.0.0"), ("Linux", "6.6.87.2-microsoft-standard-WSL2")):
+            with self.subTest(system=system):
+                result = self.run_bootstrap(FAKE_OS=system, FAKE_KERNEL_RELEASE=kernel, PROFILE="vps")
+                self.assertNotEqual(result.returncode, 0)
+                self.assertIn("profile vps is not supported", result.stderr)
+                self.assertEqual(self.commands(), "")
+
     def test_rejects_profile_incompatible_with_platform_before_checkout(self) -> None:
         result = self.run_bootstrap(PROFILE="wsl")
 
@@ -211,6 +240,7 @@ touch "$key" "$key.pub"
 
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertIn(f"--flake\t{repo}#wsl", self.commands())
+        self.assertIn(f"{repo}#mise\t--\tinstall\t--yes", self.commands())
 
 
 if __name__ == "__main__":

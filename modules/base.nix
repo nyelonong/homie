@@ -81,6 +81,7 @@
     ".config/zed/keymap.json" = "config/zed/keymap.json";
   };
 
+  programs.zsh.shellAliases.nq = "nu -c";
   xdg.enable = true;
   fonts.fontconfig.enable = true;
   programs.home-manager.enable = true;

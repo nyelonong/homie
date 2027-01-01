@@ -4,7 +4,7 @@ This file provides guidance to coding agents working in this repository.
 
 ## What this is
 
-Personal dotfiles managed declaratively with a **Nix flake + Home Manager** for two active profiles: `mac` (personal mac, also used for work, aarch64-darwin) and `wsl` (WSL2, x86_64-linux). There is no application build; validation checks configuration and materializes the home environment.
+Personal dotfiles managed declaratively with a **Nix flake + Home Manager** for three active profiles: `mac` (personal mac, also used for work, aarch64-darwin), `wsl` (WSL2, x86_64-linux), and `vps` (Ubuntu server without a display, x86_64-linux, shell tools only). There is no application build; validation checks configuration and materializes the home environment.
 
 ## Commands
 
@@ -42,13 +42,14 @@ Validation = `make check`, the relevant native activation package builds, `make 
 
 The configuration has four layers:
 
-1. **`flake.nix`** declares locked nixpkgs and Home Manager inputs, exposes the locked `home-manager` and `mise` apps for both supported systems, and defines the two active `homeConfigurations`. Each profile combines `(import ./home.nix)` with one module from `hosts/`.
+1. **`flake.nix`** declares locked nixpkgs and Home Manager inputs, exposes the locked `home-manager` and `mise` apps for both supported systems, and defines the three active `homeConfigurations`. `mac` and `wsl` combine `(import ./home.nix)` with one module from `hosts/`; `vps` is `hosts/vps.nix` alone, which imports the modules it shares.
 
-2. **`home.nix`** is the ordered shared-module manifest, not a large option module:
+2. **`home.nix`** is the ordered shared-module manifest of `mac` and `wsl`, not a large option module:
    - **`modules/live-config.nix`** owns `homie.checkout` (default `~/homie`) and `homie.liveFiles`, which link files below `$HOME` straight into the checkout with `mkOutOfStoreSymlink`. Its `adoptLiveFiles` activation removes an old plain file only when it matches the checkout and otherwise stops the switch.
-   - **`modules/base.nix`** owns shared CLI packages, `GOPATH`/`GOBIN`, session PATH, fonts, XDG enablement, and shared live config files. Add CLI tools here. Add a `homie.liveFiles` entry when adding a file under `config/`.
+   - **`modules/base.nix`** owns the CLI packages of `mac` and `wsl`, `GOPATH`/`GOBIN`, session PATH, fonts, XDG enablement, and shared live config files. Add CLI tools here. Add a `homie.liveFiles` entry when adding a file under `config/`.
    - **`modules/runtimes.nix`** owns direnv, mise integration, and global runtime pins.
-   - **`modules/shell.nix`** owns shared Zsh aliases, zoxide, fzf, yazi, and Starship.
+   - **`modules/shell.nix`** owns the Zsh aliases, zoxide, fzf, and Starship of every profile.
+   - **`modules/yazi.nix`** owns yazi.
    - **`modules/skhd.nix`** owns skhd, `~/.skhdrc`, its launchd agent, the Caps Lock to Right Control remap, and reload activation for Darwin profiles.
    - **`modules/macos-defaults.nix`** owns macOS system defaults, including the locked Dock and its app list. The Dock reads them when it starts, so run `killall Dock` after a switch that changes them.
    - **`modules/laptop-check.nix`** owns the hourly macOS notification for high swap or low disk space.
@@ -59,9 +60,10 @@ The configuration has four layers:
 3. **`hosts/`** contains active profile ownership:
    - `mac.nix` owns personal and work packages, kubectl and its aliases, Rex links, environment overrides, and the Cekat Go module scopes (this Mac is also the work machine).
    - `wsl.nix` owns WSL identity and home paths.
+   - `vps.nix` owns the server identity, its packages, and its live files. It must not manage bash files or `.gitconfig`: bash stays the login shell and the server has its own git login.
    Darwin-only behavior is gated by `pkgs.stdenv.hostPlatform.isDarwin`.
 
-4. **Configuration sources are separated by writer ownership.** `config/` mirrors paths below `~/.config`; `.gitconfig` and `.skhdrc` mirror files directly below `$HOME`. Files in `config/` and `.skhdrc` are live links into the checkout, so app edits land in the repository without a switch. `.gitconfig` stays a read-only store file. `apps/zed/settings.json` is a live link on trial: Zed rewrites its own file, so its harvest target stays as the fallback and `make doctor` warns if a link was replaced. Every profile links the shared Zed settings; `make validate-zed` keeps `agent_servers.pi-acp` out of it.
+4. **Configuration sources are separated by writer ownership.** `config/` mirrors paths below `~/.config`; `.gitconfig` and `.skhdrc` mirror files directly below `$HOME`. Files in `config/` and `.skhdrc` are live links into the checkout, so app edits land in the repository without a switch. `.gitconfig` stays a read-only store file. `apps/zed/settings.json` is a live link on trial: Zed rewrites its own file, so its harvest target stays as the fallback and `make doctor` warns if a link was replaced. `mac` and `wsl` link the shared Zed settings; `make validate-zed` keeps `agent_servers.pi-acp` out of it.
 
 `history/hosts/` contains inactive ByteDance and Tokopedia records. They preserve former-employer history and must not be imported into `flake.nix` or presented as supported profiles.
 
@@ -79,7 +81,7 @@ The configuration has four layers:
 - **Runtime pins live in `modules/runtimes.nix`.** After changing one, run `make switch` and `mise install`. Projects may still override pins with `mise.toml` or `.tool-versions`.
 - **mise is pinned in `packages/mise.nix`, not in `flake.lock`.** `make update` does not raise it. To raise it, change the version and both platform hashes, then run `make switch`.
 - **`NIXPKGS_ALLOW_UNFREE=1`**, `GOPATH`, `GOBIN`, and the mise shim fallback live in `modules/base.nix`. The shim path is required by non-interactive shells, editors, hooks, and launchd.
-- **Shell aliases live in `modules/shell.nix`.** They depend on their corresponding packages in `modules/base.nix`.
+- **Shell aliases live in `modules/shell.nix`.** Their packages must be in both `modules/base.nix` and `hosts/vps.nix`, except git, which the server already has. An alias whose tool the server lacks goes beside its package, such as `nq` in `modules/base.nix`.
 - **Checks discover existing tracked and untracked Nix files.** Keep the `NIX_FILES` filter tolerant of deleted paths so formatting works during file moves.
 
 ## Adding a new machine
@@ -90,7 +92,7 @@ The public bootstrap entry point is:
 curl -fsSL https://raw.githubusercontent.com/nyelonong/homie/main/bootstrap.sh | sh
 ```
 
-It installs Nix when needed, clones or validates `~/homie`, requires the expected origin and a clean `main`, fetches and fast-forwards without rewriting history, generates an SSH key when absent, applies a platform-compatible profile through the locked Home Manager app, and installs pinned runtimes through the locked mise app.
+It installs Nix when needed, clones or validates `~/homie`, requires the expected origin and a clean `main`, fetches and fast-forwards without rewriting history, generates an SSH key when absent, applies a platform-compatible profile through the locked Home Manager app, and, except for `vps`, installs pinned runtimes through the locked mise app.
 
 `PROFILE` is set on `sh`, not `curl`:
 
@@ -98,4 +100,4 @@ It installs Nix when needed, clones or validates `~/homie`, requires the expecte
 curl -fsSL https://raw.githubusercontent.com/nyelonong/homie/main/bootstrap.sh | PROFILE=mac sh
 ```
 
-Bootstrap supports macOS and WSL only. It rejects generic Linux, incompatible profiles, unexpected repositories, dirty worktrees, non-main branches, and non-fast-forward updates. Use `make switch` rather than bootstrap when intentionally testing local uncommitted configuration.
+Bootstrap supports macOS and WSL, and other Linux only with an explicit `PROFILE=vps`. It rejects incompatible profiles, unexpected repositories, dirty worktrees, non-main branches, and non-fast-forward updates. Use `make switch` rather than bootstrap when intentionally testing local uncommitted configuration.
