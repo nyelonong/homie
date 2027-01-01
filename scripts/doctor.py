@@ -24,8 +24,6 @@ LIVE_FILES = (
     (".skhdrc", ".skhdrc"),
 )
 ZED_SETTINGS = (".config/zed/settings.json", "apps/zed/settings.json")
-# Files each profile links into the private checkout (homie.privateFiles); none today.
-PRIVATE_FILES: dict[str, list[tuple[str, str]]] = {}
 
 
 def run(*command: str) -> str:
@@ -50,24 +48,17 @@ def caps_lock_remapped(hidutil_output: str) -> bool:
     return False
 
 
-def live_files(repo: Path, profile: str = "mac") -> list[tuple[str, str]]:
+def live_files(repo: Path) -> list[tuple[str, str]]:
     rex = sorted(path.name for path in (repo / "config/rex").glob("*") if path.is_file())
     return [*LIVE_FILES, ZED_SETTINGS, *((f".config/rex/{name}", f"config/rex/{name}") for name in rex)]
-
-
-def private_files(profile: str = "mac") -> list[tuple[str, str]]:
-    return PRIVATE_FILES.get(profile, [])
 
 
 def linked_into(live: Path, source: Path) -> bool:
     return live.is_symlink() and live.resolve() == source.resolve()
 
 
-def check_stack(
-    home: Path, repo: Path, runner=run, profile: str = "mac", private_repo: Path | None = None
-) -> list[tuple[str, str, str]]:
+def check_stack(home: Path, repo: Path, runner=run) -> list[tuple[str, str, str]]:
     results: list[tuple[str, str, str]] = []
-    private_repo = private_repo or home / "homie-private"
 
     def report(status: str, name: str, detail: str) -> None:
         results.append((status, name, detail))
@@ -98,9 +89,7 @@ def check_stack(
         )
 
     # An app that saves by replacing the file breaks its link; its edits then sit outside the repo.
-    broken = [
-        target for target, source in live_files(repo, profile) if not linked_into(home / target, repo / source)
-    ]
+    broken = [target for target, source in live_files(repo) if not linked_into(home / target, repo / source)]
     if broken:
         report(
             "warn",
@@ -111,29 +100,11 @@ def check_stack(
     else:
         report("ok", "live-links", "all live files link into the checkout")
 
-    private = private_files(profile)
-    if private:
-        broken = [
-            target for target, source in private if not linked_into(home / target, private_repo / source)
-        ]
-        if not private_repo.is_dir():
-            report("warn", "private-links", f"{private_repo} is missing; put the private config checkout there, then make switch")
-        elif broken:
-            report(
-                "warn",
-                "private-links",
-                f"not linked into {private_repo}: {', '.join(broken)}; copy any edits there "
-                f"(e.g. cp ~/{broken[0]} {private_repo}/{dict(private)[broken[0]]}), then make switch",
-            )
-        else:
-            report("ok", "private-links", "private files link into the private checkout")
-
     return results
 
 
 def main() -> int:
-    profile = sys.argv[1] if len(sys.argv) > 1 else "mac"
-    results = check_stack(Path.home(), REPO_ROOT, profile=profile)
+    results = check_stack(Path.home(), REPO_ROOT)
     for status, name, detail in results:
         print(f"{status.upper():5} {name:14} {detail}")
     return 1 if any(status == "fail" for status, _, _ in results) else 0

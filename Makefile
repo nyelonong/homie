@@ -51,7 +51,7 @@ test-claude: ## Test the Claude status line and setup script
 	python3 -B -m unittest -v tests/test_claude.py
 
 doctor: ## Check skhd, Secure Input, the Caps Lock remap, and live links (read-only)
-	python3 scripts/doctor.py $(PROFILE)
+	python3 scripts/doctor.py
 
 check: scan-secrets validate-zed test-zed test-live-config test-doctor test-laptop-check test-claude test-profiles test-bootstrap ## Run repository checks
 	nix fmt -- --check $(NIX_FILES)

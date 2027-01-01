@@ -76,20 +76,6 @@ class LiveConfigTest(unittest.TestCase):
                 checkout = nix_eval(f'"{profile}".config.homie.checkout', "--raw")
                 self.assertEqual(checkout, f"{home}/homie")
 
-    def test_no_profile_links_private_files_today(self) -> None:
-        for profile in ("mac", "wsl"):
-            with self.subTest(profile=profile):
-                private = json.loads(nix_eval(f'"{profile}".config.homie.privateFiles', "--json"))
-                self.assertEqual(private, {})
-
-    def test_private_checkout_defaults_to_homie_private_in_home(self) -> None:
-        checkout = nix_eval('"mac".config.homie.privateCheckout', "--raw")
-        self.assertEqual(checkout, "/Users/zaki/homie-private")
-
-    def test_public_repository_holds_no_private_file(self) -> None:
-        # The private files live only in the private checkout; this repository just names the path.
-        self.assertFalse((REPO_ROOT / "zed/settings.json").exists())
-
     def test_link_points_outside_the_store(self) -> None:
         built = nix_build(f'"{NATIVE}".config.home.file.".config/starship.toml".source')
         self.assertEqual(os.readlink(built), f"{NATIVE_HOME}/homie/config/starship.toml")
@@ -163,114 +149,6 @@ class AdoptionTest(unittest.TestCase):
 
         self.assertNotEqual(result.returncode, 0)
         self.assertIn("homie.checkout", result.stderr)
-
-
-class PrivateAdoptionTest(unittest.TestCase):
-    """A profile with homie.zed.settings = "private" links Zed into the private checkout."""
-
-    @classmethod
-    def setUpClass(cls) -> None:
-        cls.bash = activation_bash()
-        cls.snippet = subprocess.run(
-            [
-                "nix",
-                "eval",
-                "--impure",
-                "--raw",
-                "--expr",
-                "let flake = builtins.getFlake (toString ./.); "
-                'home = flake.homeConfigurations."mac".extendModules '
-                '{ modules = [ { homie.zed.settings = "private"; } ]; }; '
-                "in home.config.home.activation.adoptLiveFiles.data",
-            ],
-            cwd=REPO_ROOT,
-            check=True,
-            capture_output=True,
-            text=True,
-        ).stdout
-
-    def setUp(self) -> None:
-        directory = tempfile.TemporaryDirectory()
-        self.addCleanup(directory.cleanup)
-        root = Path(directory.name)
-        self.home = root / "home"
-        self.checkout = root / "checkout"
-        self.private = root / "private"
-        for path in [path for folder in ("config", "apps", "claude") for path in (REPO_ROOT / folder).rglob("*")]:
-            if path.is_file():
-                copy = self.checkout / path.relative_to(REPO_ROOT)
-                copy.parent.mkdir(parents=True, exist_ok=True)
-                copy.write_bytes(path.read_bytes())
-        (self.checkout / ".skhdrc").write_bytes((REPO_ROOT / ".skhdrc").read_bytes())
-        self.live = self.home / ZED_SETTINGS
-        self.private_file = self.private / "zed/settings.json"
-
-    def adopt(self) -> subprocess.CompletedProcess[str]:
-        snippet = self.snippet.replace("/Users/zaki/homie-private", str(self.private))
-        snippet = snippet.replace("/Users/zaki/homie", str(self.checkout))
-        return subprocess.run(
-            [self.bash, "-euo", "pipefail", "-c", snippet],
-            env={**os.environ, "HOME": str(self.home)},
-            capture_output=True,
-            text=True,
-        )
-
-    def write_live(self, text: str) -> None:
-        self.live.parent.mkdir(parents=True, exist_ok=True)
-        self.live.write_text(text)
-
-    def test_missing_private_checkout_stops_the_switch(self) -> None:
-        self.write_live('{"work": true}\n')
-
-        result = self.adopt()
-
-        self.assertNotEqual(result.returncode, 0)
-        self.assertIn("put the private config checkout there", result.stderr)
-        self.assertEqual(self.live.read_text(), '{"work": true}\n')
-
-    def test_existing_work_settings_move_into_the_private_checkout(self) -> None:
-        self.private.mkdir()
-        self.write_live('{"work": true}\n')
-
-        self.assertEqual(self.adopt().returncode, 0)
-        self.assertFalse(self.live.exists())
-        self.assertEqual(self.private_file.read_text(), '{"work": true}\n')
-
-    def test_nothing_moves_when_another_file_stops_the_switch(self) -> None:
-        self.private.mkdir()
-        self.write_live('{"work": true}\n')
-        ghostty = self.home / ".config/ghostty/config"
-        ghostty.parent.mkdir(parents=True)
-        ghostty.write_text("font-size = 42\n")
-
-        self.assertNotEqual(self.adopt().returncode, 0)
-        self.assertEqual(self.live.read_text(), '{"work": true}\n')
-        self.assertFalse(self.private_file.exists())
-
-    def test_missing_private_file_without_live_settings_stops_the_switch(self) -> None:
-        self.private.mkdir()
-
-        result = self.adopt()
-
-        self.assertNotEqual(result.returncode, 0)
-        self.assertIn("add it to the private config checkout", result.stderr)
-
-    def test_differing_live_settings_stop_the_switch(self) -> None:
-        self.private_file.parent.mkdir(parents=True)
-        self.private_file.write_text('{"work": "committed"}\n')
-        self.write_live('{"work": "unsaved"}\n')
-
-        self.assertNotEqual(self.adopt().returncode, 0)
-        self.assertEqual(self.live.read_text(), '{"work": "unsaved"}\n')
-
-    def test_existing_private_link_is_left_alone(self) -> None:
-        self.private_file.parent.mkdir(parents=True)
-        self.private_file.write_text("{}\n")
-        self.live.parent.mkdir(parents=True)
-        self.live.symlink_to(self.private_file)
-
-        self.assertEqual(self.adopt().returncode, 0)
-        self.assertTrue(self.live.is_symlink())
 
 
 class RexInitTest(unittest.TestCase):

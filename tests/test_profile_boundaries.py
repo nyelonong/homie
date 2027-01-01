@@ -149,9 +149,6 @@ class ProfileBoundaryTest(unittest.TestCase):
                 self.assertTrue(
                     self.config_has(profile, "homie.liveFiles", ".config/zed/settings.json")
                 )
-                self.assertFalse(
-                    self.config_has(profile, "homie.privateFiles", ".config/zed/settings.json")
-                )
                 self.assertFalse(self.config_has(profile, "home.activation", "seedZed"))
 
     def test_bootstrap_installs_runtimes_with_the_mise_of_the_profile(self) -> None:

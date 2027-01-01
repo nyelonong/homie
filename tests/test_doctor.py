@@ -2,7 +2,6 @@ from pathlib import Path
 import sys
 import tempfile
 import unittest
-from unittest import mock
 
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
@@ -27,7 +26,6 @@ class DoctorTest(unittest.TestCase):
         self.addCleanup(self._directory.cleanup)
         root = Path(self._directory.name)
         self.home, self.repo = root / "home", root / "repo"
-        self.private = self.home / "homie-private"
         (self.repo / "config/rex").mkdir(parents=True)
         (self.repo / "config/rex/homie.lua").write_text("-- rex\n")
         for target, source in doctor.live_files(self.repo):
@@ -39,11 +37,9 @@ class DoctorTest(unittest.TestCase):
             live.parent.mkdir(parents=True, exist_ok=True)
             live.symlink_to(repo_file)
 
-    def diagnose(self, profile: str = "mac", **overrides: str) -> dict[str, str]:
+    def diagnose(self, **overrides: str) -> dict[str, str]:
         output = {**HEALTHY_OUTPUT, **{tuple(key.split("|")): value for key, value in overrides.items()}}
-        results = doctor.check_stack(
-            self.home, self.repo, runner=lambda *command: output.get(command, ""), profile=profile
-        )
+        results = doctor.check_stack(self.home, self.repo, runner=lambda *command: output.get(command, ""))
         return {name: status for status, name, _ in results}
 
     def test_healthy_stack_reports_no_problems(self) -> None:
@@ -71,36 +67,6 @@ class DoctorTest(unittest.TestCase):
     def test_zed_settings_replaced_by_the_app_warn(self) -> None:
         self.replace_link_with_file(".config/zed/settings.json")
         self.assertEqual(self.diagnose()["live-links"], "warn")
-
-    def use_private_file(self) -> Path:
-        files = {"mac": [(".config/example/private.toml", "example/private.toml")]}
-        patcher = mock.patch.object(doctor, "PRIVATE_FILES", files)
-        patcher.start()
-        self.addCleanup(patcher.stop)
-        private_file = self.private / "example/private.toml"
-        private_file.parent.mkdir(parents=True)
-        private_file.write_text("work = true\n")
-        live = self.home / ".config/example/private.toml"
-        live.parent.mkdir(parents=True)
-        live.symlink_to(private_file)
-        return live
-
-    def test_private_files_link_into_the_private_checkout(self) -> None:
-        self.use_private_file()
-        self.assertEqual(self.diagnose()["private-links"], "ok")
-        self.assertNotIn("private-links", self.diagnose("wsl"))
-
-    def test_private_file_replaced_by_the_app_warns(self) -> None:
-        self.use_private_file()
-        self.replace_link_with_file(".config/example/private.toml")
-        self.assertEqual(self.diagnose()["private-links"], "warn")
-
-    def test_missing_private_checkout_warns(self) -> None:
-        self.use_private_file().unlink()
-        for path in sorted(self.private.rglob("*"), reverse=True):
-            path.unlink() if path.is_file() else path.rmdir()
-        self.private.rmdir()
-        self.assertEqual(self.diagnose()["private-links"], "warn")
 
     def test_live_file_replaced_by_an_app_warns(self) -> None:
         live = self.home / ".config/ghostty/config"

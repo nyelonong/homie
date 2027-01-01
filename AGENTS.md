@@ -44,7 +44,7 @@ The configuration has four layers:
 1. **`flake.nix`** declares locked nixpkgs and Home Manager inputs, exposes the locked `home-manager` and `mise` apps for both supported systems, and defines the two active `homeConfigurations`. Each profile combines `(import ./home.nix)` with one module from `hosts/`.
 
 2. **`home.nix`** is the ordered shared-module manifest, not a large option module:
-   - **`modules/live-config.nix`** owns `homie.checkout` (default `~/homie`) and `homie.liveFiles`, which link files below `$HOME` straight into the checkout with `mkOutOfStoreSymlink`. Its `adoptLiveFiles` activation removes an old plain file only when it matches the checkout and otherwise stops the switch. It also owns `homie.privateCheckout` (default `~/homie-private`) and `homie.privateFiles` for work or sensitive files kept in a private checkout managed outside this repository. That checkout is never a flake input, so this one builds without it; a plain live file whose private copy is missing is moved into the private checkout once every file has passed.
+   - **`modules/live-config.nix`** owns `homie.checkout` (default `~/homie`) and `homie.liveFiles`, which link files below `$HOME` straight into the checkout with `mkOutOfStoreSymlink`. Its `adoptLiveFiles` activation removes an old plain file only when it matches the checkout and otherwise stops the switch.
    - **`modules/base.nix`** owns shared CLI packages, `GOPATH`/`GOBIN`, session PATH, fonts, XDG enablement, and shared live config files. Add CLI tools here. Add a `homie.liveFiles` entry when adding a file under `config/`.
    - **`modules/runtimes.nix`** owns direnv, mise integration, and global runtime pins.
    - **`modules/shell.nix`** owns shared Zsh aliases, zoxide, fzf, yazi, and Starship.
@@ -52,7 +52,7 @@ The configuration has four layers:
    - **`modules/macos-defaults.nix`** owns macOS system defaults, including the locked Dock and its app list. The Dock reads them when it starts, so run `killall Dock` after a switch that changes them.
    - **`modules/laptop-check.nix`** owns the hourly macOS notification for high swap or low disk space.
    - **`modules/ghostty.nix`** owns the Ghostty live config link for Darwin profiles.
-   - **`modules/zed.nix`** owns Zed's settings: a live link by default, a link into the private checkout where `homie.zed.settings = "private"`.
+   - **`modules/zed.nix`** owns the Zed settings live link.
    - **`modules/claude.nix`** owns `rtk` and the Claude Code status line link; `scripts/claude-setup.sh` owns the rest of the Claude setup. Global Claude rules belong to `~/Projects/personal/galdr`.
 
 3. **`hosts/`** contains active profile ownership:
@@ -74,7 +74,7 @@ The configuration has four layers:
 - **Machine-only additions have their own files.** `~/.zshrc.local` and `~/.config/rex/local.lua` load when they exist and stay outside this repository.
 - **`make zed-harvest` copies Zed's settings back** when Zed has replaced its live link with a plain file.
 - **`make claude` needs a Galdr checkout** at `~/Projects/personal/galdr` or at `GALDR_DIR`. Run it after `make switch`, which installs `rtk`.
-- **Work or sensitive values never enter this public repository.** `make scan-secrets` finds credentials, but not private names or addresses. Put such files in the private checkout through `homie.privateFiles`, and keep `scripts/doctor.py`'s private list in step.
+- **Work or sensitive values never enter this public repository.** `make scan-secrets` finds credentials, but not private names or addresses. Keep such values in the machine-only files above.
 - **Runtime pins live in `modules/runtimes.nix`.** After changing one, run `make switch` and `mise install`. Projects may still override pins with `mise.toml` or `.tool-versions`.
 - **mise is pinned in `packages/mise.nix`, not in `flake.lock`.** `make update` does not raise it. To raise it, change the version and both platform hashes, then run `make switch`.
 - **`NIXPKGS_ALLOW_UNFREE=1`**, `GOPATH`, `GOBIN`, and the mise shim fallback live in `modules/base.nix`. The shim path is required by non-interactive shells, editors, hooks, and launchd.
